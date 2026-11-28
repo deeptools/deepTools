@@ -69,7 +69,7 @@ fn test_fixedfmt_random_bits() {
 }
 
 /// Exhaustive check over all 2^32 bit patterns (~25 CPU-minutes).
-/// Run with `cargo test --release -- --ignored test_fixedfmt_exhaustive`.
+/// Run with `cargo test --release --features python -- --ignored test_fixedfmt_exhaustive`.
 #[test]
 #[ignore]
 fn test_fixedfmt_exhaustive() {
