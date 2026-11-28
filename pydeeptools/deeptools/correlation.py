@@ -351,24 +351,12 @@ class Correlation:
         plt.suptitle(plot_title)
         if log1p is True:
             self.matrix = np.log1p(self.matrix)
-        min_xvalue = self.matrix.min()
-        max_xvalue = self.matrix.max()
-        min_yvalue = min_xvalue
-        max_yvalue = max_xvalue
-        if xRange is not None:
-            min_xvalue = xRange[0]
-            max_xvalue = xRange[1]
-        if yRange is not None:
-            min_yvalue = yRange[0]
-            max_yvalue = yRange[1]
-        if (min_xvalue % 2 == 0 and max_xvalue % 2 == 0) or \
-                (min_xvalue % 1 == 0 and max_xvalue % 2 == 1):
+        min_value = self.matrix.min()
+        max_value = self.matrix.max()
+        if (min_value % 2 == 0 and max_value % 2 == 0) or \
+                (min_value % 1 == 0 and max_value % 2 == 1):
             # make one value odd and the other even
-            max_xvalue += 1
-        if (min_yvalue % 2 == 0 and max_yvalue % 2 == 0) or \
-                (min_yvalue % 1 == 0 and max_yvalue % 2 == 1):
-            # make one value odd and the other even
-            max_yvalue += 1
+            max_value += 1
 
         rows, cols = np.triu_indices(num_samples)
 
@@ -433,9 +421,16 @@ class Correlation:
             else:
                 ax.set_xticklabels([])
 
-            ax.set_xlim(min_xvalue, max_xvalue)
-            ax.set_ylim(min_yvalue, max_yvalue)
+            if xRange is None:
+                ax.set_xlim(min_value, max_value)
+            if yRange is None:
+                ax.set_ylim(min_value, max_value)
             ax.hist2d(vector2, vector1, bins=200, cmin=0.1)
+            # hist2d can reset the axes to the bin edges.
+            if xRange is not None:
+                ax.set_xlim(xRange)
+            if yRange is not None:
+                ax.set_ylim(yRange)
 
         plt.savefig(plot_filename, format=image_format)
         plt.close()
