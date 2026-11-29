@@ -4,6 +4,7 @@ from os import unlink
 
 import numpy as np
 import numpy.testing as nt
+import pyBigWig
 
 import deeptools.bigwigCompare as bwComp
 import deeptools.multiBigwigSummary as bwCorr
@@ -71,6 +72,26 @@ def test_bigwigCompare_skipZeroOverZero():
     expected = ['3R\t100\t200\t-1\n']
     assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
     unlink(outfile)
+
+
+def test_bigwigCompare_skipZeroOverZero_preserves_signed_values(tmp_path):
+    positive = tmp_path / "positive.bw"
+    negative = tmp_path / "negative.bw"
+    for path, value in ((positive, 1.0), (negative, -1.0)):
+        track = pyBigWig.open(str(path), "w")
+        try:
+            track.addHeader([("chr1", 100)])
+            track.addEntries(["chr1", "chr1"], [0, 50], ends=[50, 100], values=[0.0, value])
+        finally:
+            track.close()
+
+    output = tmp_path / "signed_comparison.bg"
+    bwComp.main([
+        "-b1", str(positive), "-b2", str(negative), "-o", str(output),
+        "--binSize", "50", "--operation", "subtract", "--skipZeroOverZero",
+        "--outFileFormat", "bedgraph",
+    ])
+    assert output.read_text() == "chr1\t50\t100\t2\n"
 
 
 def test_multiBigwigSummary():
