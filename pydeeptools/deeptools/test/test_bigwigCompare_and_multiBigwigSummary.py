@@ -5,6 +5,7 @@ from os import unlink
 import numpy as np
 import numpy.testing as nt
 import pyBigWig
+import pytest
 
 import deeptools.bigwigCompare as bwComp
 import deeptools.multiBigwigSummary as bwCorr
@@ -74,24 +75,31 @@ def test_bigwigCompare_skipZeroOverZero():
     unlink(outfile)
 
 
-def test_bigwigCompare_skipZeroOverZero_preserves_signed_values(tmp_path):
+@pytest.mark.parametrize(("operation", "expected"), [
+    ("subtract", "chr1\t50\t100\t2\nchr1\t150\t200\t4\n"),
+    ("add", "chr1\t50\t100\t0\nchr1\t150\t200\t0\n"),
+])
+def test_bigwigCompare_skipZeroOverZero_preserves_signed_values(tmp_path, operation, expected):
     positive = tmp_path / "positive.bw"
     negative = tmp_path / "negative.bw"
     for path, value in ((positive, 1.0), (negative, -1.0)):
         track = pyBigWig.open(str(path), "w")
         try:
-            track.addHeader([("chr1", 100)])
-            track.addEntries(["chr1", "chr1"], [0, 50], ends=[50, 100], values=[0.0, value])
+            track.addHeader([("chr1", 200)])
+            track.addEntries(
+                ["chr1"] * 4, [0, 50, 100, 150],
+                ends=[50, 100, 150, 200], values=[0.0, value, 0.0, 2 * value],
+            )
         finally:
             track.close()
 
     output = tmp_path / "signed_comparison.bg"
     bwComp.main([
         "-b1", str(positive), "-b2", str(negative), "-o", str(output),
-        "--binSize", "50", "--operation", "subtract", "--skipZeroOverZero",
+        "--binSize", "50", "--operation", operation, "--skipZeroOverZero",
         "--outFileFormat", "bedgraph",
     ])
-    assert output.read_text() == "chr1\t50\t100\t2\n"
+    assert output.read_text() == expected
 
 
 def test_multiBigwigSummary():
