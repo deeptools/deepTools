@@ -60,7 +60,7 @@ def parse_arguments(args=None):
                         required=False)
 
     parser.add_argument('--skipZeroOverZero',
-                        help='Skip bins where BOTH BAM files lack coverage. '
+                        help='Skip bins where BOTH bigWig files lack coverage. '
                         'This is determined BEFORE any applicable pseudocount '
                         'is added.',
                         action='store_true')
