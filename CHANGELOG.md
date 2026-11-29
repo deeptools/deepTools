@@ -17,6 +17,19 @@
 * --missingDataAsZero no longer takes bases exceeding chromosome bounds as 0 values but rather purges the bins
 * large scale values precision slightly altered with new backend (f32 vs f64)
 
+## [4.1.1](https://github.com/deeptools/deepTools/compare/4.1.0...4.1.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* don't drop all reads when only --minFragmentLength is set ([#1529](https://github.com/deeptools/deepTools/issues/1529)) ([eeb6c1d](https://github.com/deeptools/deepTools/commit/eeb6c1d2f35562aee72fab2f56c44724a43781b9))
+* **filehandler:** report bw write and bed parse errors ([#1517](https://github.com/deeptools/deepTools/issues/1517)) ([a661c9c](https://github.com/deeptools/deepTools/commit/a661c9ca07bb0889f1e26b7659ebdae8db62c44d))
+
+
+### Documentation
+
+* correct bigwigCompare reciprocal-ratio help ([#1525](https://github.com/deeptools/deepTools/issues/1525)) ([a36f100](https://github.com/deeptools/deepTools/commit/a36f100d3266f26bd7916d5391f0a73d7d069af5))
+
 ## [4.1.0](https://github.com/deeptools/deepTools/compare/4.0.0...4.1.0) (2026-11-17)
 
 
