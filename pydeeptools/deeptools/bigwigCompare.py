@@ -47,8 +47,8 @@ def parse_arguments(args=None):
                         required=False)
 
     parser.add_argument('--pseudocount',
-                        help='A small number to avoid x/0. Only useful '
-                        'together with --operation log2 or --operation ratio. '
+                        help='A small number to avoid division by zero in the '
+                        'log2, ratio, and reciprocal_ratio operations. '
                         'You can specify different values as pseudocounts for '
                         'the numerator and the denominator by providing two '
                         'values (the first value is used as the numerator '
@@ -60,7 +60,7 @@ def parse_arguments(args=None):
                         required=False)
 
     parser.add_argument('--skipZeroOverZero',
-                        help='Skip bins where BOTH BAM files lack coverage. '
+                        help='Skip bins where BOTH bigWig files lack coverage. '
                         'This is determined BEFORE any applicable pseudocount '
                         'is added.',
                         action='store_true')
@@ -68,8 +68,8 @@ def parse_arguments(args=None):
     parser.add_argument('--operation',
                         help='The default is to output the log2ratio of the '
                         'two samples. The reciprocal ratio returns the '
-                        'the negative of the inverse of the ratio '
-                        'if the ratio is less than 0. The resulting '
+                        'negative of the inverse of the ratio '
+                        'if the ratio is less than 1. The resulting '
                         'values are interpreted as negative fold changes. '
                         'Instead of performing a '
                         'computation using both files, the scaled signal can '
