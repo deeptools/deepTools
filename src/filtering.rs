@@ -168,7 +168,12 @@ impl Alignmentfilters {
         let pool = ThreadPoolBuilder::new()
             .num_threads(nproc)
             .build()
-            .unwrap_or_else(|e| panic!("Failed to build a thread pool with {} threads: {}", nproc, e));
+            .unwrap_or_else(|e| {
+                panic!(
+                    "Failed to build a thread pool with {} threads: {}",
+                    nproc, e
+                )
+            });
         let fraglens: Vec<u32> = pool.install(|| {
             regions
                 .par_iter()
@@ -226,9 +231,14 @@ impl Alignmentfilters {
             }
             // min/max fraglen
             if self.minfraglen != 0 || self.maxfraglen != 0 {
+                let maxfraglen = if self.maxfraglen == 0 {
+                    u32::MAX
+                } else {
+                    self.maxfraglen
+                };
                 if rec.is_paired() {
                     if rec.insert_size().abs() < self.minfraglen as i64
-                        || rec.insert_size().abs() > self.maxfraglen as i64
+                        || rec.insert_size().abs() > maxfraglen as i64
                     {
                         return true;
                     }
@@ -237,7 +247,7 @@ impl Alignmentfilters {
                         .aligned_blocks()
                         .map(|x| x[1] as u32 - x[0] as u32)
                         .sum();
-                    if fragsize < self.minfraglen || fragsize > self.maxfraglen {
+                    if fragsize < self.minfraglen || fragsize > maxfraglen {
                         return true;
                     }
                 }
