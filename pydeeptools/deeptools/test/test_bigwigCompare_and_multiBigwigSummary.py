@@ -4,6 +4,8 @@ from os import unlink
 
 import numpy as np
 import numpy.testing as nt
+import pyBigWig
+import pytest
 
 import deeptools.bigwigCompare as bwComp
 import deeptools.multiBigwigSummary as bwCorr
@@ -68,9 +70,38 @@ def test_bigwigCompare_skipZeroOverZero():
     bwComp.main(args)
     with open(outfile, 'r') as _foo:
         resp = _foo.readlines()
-    expected = ['3R\t100\t200\t-1\n']
+    # The chr_cigar bin has a score of 2 in both tracks. Its log2 ratio is
+    # log2((2 + 1) / (2 + 3)) and skipped bins that follow must not drop it.
+    expected = ['3R\t100\t200\t-1\n', 'chr_cigar\t0\t50\t-0.736966\n']
     assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
     unlink(outfile)
+
+
+@pytest.mark.parametrize(("operation", "expected"), [
+    ("subtract", "chr1\t50\t100\t2\nchr1\t150\t200\t4\n"),
+    ("add", "chr1\t50\t100\t0\nchr1\t150\t200\t0\n"),
+])
+def test_bigwigCompare_skipZeroOverZero_preserves_signed_values(tmp_path, operation, expected):
+    positive = tmp_path / "positive.bw"
+    negative = tmp_path / "negative.bw"
+    for path, value in ((positive, 1.0), (negative, -1.0)):
+        track = pyBigWig.open(str(path), "w")
+        try:
+            track.addHeader([("chr1", 200)])
+            track.addEntries(
+                ["chr1"] * 4, [0, 50, 100, 150],
+                ends=[50, 100, 150, 200], values=[0.0, value, 0.0, 2 * value],
+            )
+        finally:
+            track.close()
+
+    output = tmp_path / "signed_comparison.bg"
+    bwComp.main([
+        "-b1", str(positive), "-b2", str(negative), "-o", str(output),
+        "--binSize", "50", "--operation", operation, "--skipZeroOverZero",
+        "--outFileFormat", "bedgraph",
+    ])
+    assert output.read_text() == expected
 
 
 def test_multiBigwigSummary():
