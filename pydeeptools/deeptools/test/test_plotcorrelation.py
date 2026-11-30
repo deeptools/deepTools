@@ -55,6 +55,29 @@ def test_correlation_plot_scatter():
     res = compare_images(COR_PLOT_2, out_png2, 50)
     assert res is None, "Plots do not match"
 
+@pytest.mark.parametrize(("x_range", "y_range"), [
+    ((0, 100), None),
+    (None, (2, 20)),
+    ((0, 100), (2, 20)),
+])
+def test_scatter_axis_ranges(x_range, y_range, tmp_path, monkeypatch):
+    limits = []
+
+    def capture_limits(*args, **kwargs):
+        ax, = (ax for ax in pc.plt.gcf().axes if ax.collections)
+        limits.append((ax.get_xlim(), ax.get_ylim()))
+
+    monkeypatch.setattr(pc.plt, "savefig", capture_limits)
+    args = ["-in", COR_DATA_IN1, "-p", "scatterplot", "-c", "pearson", "-o", str(tmp_path / "plot.png")]
+    pc.main(args)
+    default_x, default_y = limits[-1]
+    if x_range is not None:
+        args.extend(["--xRange", *map(str, x_range)])
+    if y_range is not None:
+        args.extend(["--yRange", *map(str, y_range)])
+    pc.main(args)
+    assert limits[-1] == (x_range or default_x, y_range or default_y)
+
 def test_correlation_plot_with_minimal_options_ggplot():
     """
     Test minimal command line args for correlation plot
