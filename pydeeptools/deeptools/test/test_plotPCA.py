@@ -250,3 +250,33 @@ def test_plotPCA_ggplot():
         finally:
             os.remove(plotfile.name)
             os.remove(tsvfile.name)
+
+
+def test_plotPCA_scale_factors_match_pre_scaled_input(tmp_path):
+    raw = tmp_path / "raw.npz"
+    scaled = tmp_path / "scaled.npz"
+    output = tmp_path / "pca.tsv"
+    matrix = np.array([[2, 5, 3], [4, 9, 6], [7, 2, 8], [2, 4, 1], [5, 6, 9]])
+    labels = ["sample1", "sample2", "sample3"]
+    factors = [0.4, 0.8, 1.1]
+    np.savez(raw, matrix=matrix, labels=labels)
+    np.savez(scaled, matrix=matrix * factors, labels=labels)
+
+    common = ["--outFileNameData", str(output), "--log2", "--ntop", "4"]
+    deeptools.plotPCA.main(["-in", str(scaled), *common])
+    expected = np.loadtxt(output, skiprows=1)
+    deeptools.plotPCA.main(["-in", str(raw), *common, "--scaleFactors", *map(str, factors)])
+
+    np.testing.assert_allclose(np.loadtxt(output, skiprows=1), expected)
+
+
+@pytest.mark.parametrize("factors, message", [
+    (["1"], "Expected 6 --scaleFactors values, but received 1"),
+    (["1", "1", "0", "1", "1", "1"], "finite and greater than zero"),
+    (["1", "1", "nan", "1", "1", "1"], "finite and greater than zero"),
+])
+def test_plotPCA_rejects_invalid_scale_factors(tmp_path, factors, message):
+    output = tmp_path / "pca.tsv"
+    args = ["-in", TEST_DATA + "test_samples.npz", "--outFileNameData", str(output)]
+    with pytest.raises(SystemExit, match=message):
+        deeptools.plotPCA.main([*args, "--scaleFactors", *factors])

@@ -185,7 +185,9 @@ def main(args=None):
     if args.scaleFactors is not None:
         factors = np.asarray(args.scaleFactors, dtype=float)
         if len(factors) != corr.matrix.shape[1]:
-            sys.exit("Provide one --scaleFactors value per sample in the input matrix.")
+            sys.exit(
+                f"Expected {corr.matrix.shape[1]} --scaleFactors values, but received {len(factors)}."
+            )
         if not np.all(np.isfinite(factors) & (factors > 0)):
             sys.exit("Each --scaleFactors value must be finite and greater than zero.")
         corr.matrix = corr.matrix * factors
