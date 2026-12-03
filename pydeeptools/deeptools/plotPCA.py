@@ -2,6 +2,8 @@ import argparse
 import sys
 from importlib.metadata import version
 
+import numpy as np
+
 from deeptools import matplotlib_defaults  # noqa: F401
 from deeptools.correlation import Correlation
 from deeptools.parserCommon import existingFile, expand_list, writableFile
@@ -108,6 +110,14 @@ def plotCorrelationArgs():
                           nargs=2,
                           default=[1, 2])
 
+    optional.add_argument('--scaleFactors',
+                          metavar='FACTOR',
+                          type=float,
+                          nargs='+',
+                          help='Multiply each sample column by its corresponding positive '
+                          'factor before the log transform and PCA. Supply one factor per '
+                          'sample in the order of the coverage matrix.')
+
     optional.add_argument('--log2',
                           help='log2 transform the datapoints prior to computing '
                           'the PCA. Note that 0.01 is added to all values to '
@@ -171,6 +181,14 @@ def main(args=None):
 
     corr = Correlation(args.corData,
                        labels=args.labels,)
+
+    if args.scaleFactors is not None:
+        factors = np.asarray(args.scaleFactors, dtype=float)
+        if len(factors) != corr.matrix.shape[1]:
+            sys.exit("Provide one --scaleFactors value per sample in the input matrix.")
+        if not np.all(np.isfinite(factors) & (factors > 0)):
+            sys.exit("Each --scaleFactors value must be finite and greater than zero.")
+        corr.matrix = corr.matrix * factors
 
     corr.ntop = args.ntop
     corr.log2 = args.log2
