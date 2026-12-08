@@ -64,11 +64,9 @@ pub fn header_matrix(
         "\"missing data as zero\":{},",
         scale_regions.missingdata_as_zero
     ));
-    let threshold_json = |threshold: Option<f32>| {
-        threshold.map_or_else(|| "null".to_string(), |value| value.to_string())
-    };
-    let minthresh_str = threshold_json(scale_regions.minthresh);
-    let maxthresh_str = threshold_json(scale_regions.maxthresh);
+    let float_or_null = |t: Option<f32>| t.map_or("null".to_string(), |v| v.to_string());
+    let minthresh_str = float_or_null(scale_regions.minthresh);
+    let maxthresh_str = float_or_null(scale_regions.maxthresh);
     headstr.push_str(
         &format!("\"min threshold\":{},\"max threshold\":{},\"scale\":{},\"skip zeros\":{},\"nan after end\":{},", minthresh_str, maxthresh_str, scale_regions.scale, scale_regions.skipzero, scale_regions.nan_after_end)
     );
