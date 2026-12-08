@@ -153,17 +153,34 @@ pub fn r_computematrix(
     for bed in region_files.iter() {
         let entryname = Path::new(bed)
             .file_stem()
-            .unwrap_or_else(|| panic!("Could not determine a file stem/label for region file '{}'", bed))
+            .unwrap_or_else(|| {
+                panic!(
+                    "Could not determine a file stem/label for region file '{}'",
+                    bed
+                )
+            })
             .to_string_lossy()
             .into_owned();
-        regionlabels.push(entryname);
+        // Keep group labels unique
+        let mut label = entryname.clone();
+        let mut i = 0;
+        while regionlabels.contains(&label) {
+            i += 1;
+            label = format!("{}_r{}", entryname, i);
+        }
+        regionlabels.push(label);
     }
     if samples_label.is_empty() {
         // no samples labels provided via CLI, retrieve them from bigwig names
         for bw in bw_files.iter() {
             let entryname = Path::new(bw)
                 .file_stem()
-                .unwrap_or_else(|| panic!("Could not determine a file stem/label for bigwig file '{}'", bw))
+                .unwrap_or_else(|| {
+                    panic!(
+                        "Could not determine a file stem/label for bigwig file '{}'",
+                        bw
+                    )
+                })
                 .to_string_lossy()
                 .into_owned();
             samples_label.push(entryname);
@@ -211,7 +228,12 @@ pub fn r_computematrix(
     let pool = ThreadPoolBuilder::new()
         .num_threads(nproc)
         .build()
-        .unwrap_or_else(|e| panic!("Failed to build a thread pool with {} threads: {}", nproc, e));
+        .unwrap_or_else(|e| {
+            panic!(
+                "Failed to build a thread pool with {} threads: {}",
+                nproc, e
+            )
+        });
 
     // Parse regions from bed files. Note that we retain the name of the bed file (in case there are more then 1)
     // Additionaly, score and strand are also retained, if it's a 3-column bed file we just fill in '.'

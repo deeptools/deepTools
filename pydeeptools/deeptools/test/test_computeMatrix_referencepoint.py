@@ -54,10 +54,10 @@ def test_computeMatrix_groups_files_with_the_same_basename(tmp_path):
         with gzip.open(matrix, "rt") as handle:
             header = json.loads(next(handle)[1:])
             rows = [line.split("\t") for line in handle]
-        assert header["group_labels"] == ["peaks", "peaks"]
+        assert header["group_labels"] == ["peaks", "peaks_r1"]
         assert header["group_boundaries"] == [0, 1, 3]
         assert [(row[3], float(row[6])) for row in rows] == names_and_values
-        assert table.read_text().splitlines()[0] == "#peaks:1\tpeaks:2"
+        assert table.read_text().splitlines()[0] == "#peaks:1\tpeaks_r1:2"
         assert [line.split("\t")[3] for line in bed.read_text().splitlines()[1:]] == [
             name for name, _ in names_and_values
         ]
