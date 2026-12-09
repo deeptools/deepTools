@@ -1161,3 +1161,23 @@ def test_compute_matrix_refpoint_gtfmgid():
 
     mat_match, mat_diffs = _compare_tab_files(outfile_mat, exp_mat)
     assert mat_match, f"matrix mismatch: {mat_diffs}"
+
+
+def test_compute_matrix_refpoint_zero_minthreshold():
+    _, outfile_npz = tempfile.mkstemp(suffix='.gz')
+    args = f"""
+    reference-point
+    --regionsFileName {REGIONS_IN1} {REGIONS_IN2}
+    --scoreFileName {BIGWIG_IN1} {BIGWIG_IN2} {BIGWIG_IN3} {BIGWIG_IN4}
+    -b 30 -a 30 --binSize 30
+    --missingDataAsZero --minThreshold 0
+    -o {outfile_npz}
+    """.split()
+    cm.main(args)
+    with gzip.open(outfile_npz, "rt") as fh:
+        header = json.loads(next(fh)[1:])
+        rows = list(fh)
+    assert header["min threshold"] == 0
+    assert header["max threshold"] is None
+    assert header["group_boundaries"] == [0, 7, 14]
+    assert len(rows) == 14
