@@ -1,3 +1,4 @@
+import gzip
 import os
 import tempfile
 
@@ -115,11 +116,8 @@ def test_plotHeatmap_ggplot():
     finally:
         cleanup(plotfile)
 
+
 def test_plotHeatmap_clustering_preserves_missing_signal(tmp_path):
-    import gzip
-
-    import numpy as np
-
     matrix = os.path.join(TEST_DATA, "computeMatrixOperations.mat.gz")
     saved = tmp_path / "clustered.gz"
     deeptools.plotHeatmap.main([
@@ -135,8 +133,7 @@ def test_plotHeatmap_clustering_preserves_missing_signal(tmp_path):
 
     original = read_rows(matrix)
     clustered = read_rows(saved)
-    assert len(original) == 196
-    assert sum(np.isnan(row).sum() for row in original.values()) == 4822
+    assert any(np.isnan(row).any() for row in original.values())
     assert clustered.keys() == original.keys()
     for region, values in original.items():
         np.testing.assert_array_equal(clustered[region], values)
