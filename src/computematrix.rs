@@ -1,7 +1,7 @@
 use crate::calc::{max_float, mean_float, median_float, min_float, sum_float};
 use crate::covcalc::{Bin, Gtfparse, Region, Scalingregions};
 use crate::filehandler::{
-    bwintervals, chrombounds_from_bw, is_bed_or_gtf, read_bedfile, read_gtffile,
+    FileHandlerError, bwintervals, chrombounds_from_bw, is_bed_or_gtf, read_bedfile, read_gtffile,
 };
 use crate::filtering::BlacklistIndex;
 use crate::matrix::header::header_matrix;
@@ -36,8 +36,8 @@ pub fn r_computematrix(
     scale: f32,            // scaling factor for writing out values. default is 1.0 (no scaling)
     nanafterend: bool,     // end regions will treated as nans. Default is false.
     skipzeros: bool,       // skip regions with all zeros. Default is false.
-    minthresh: f32,        // minimum threshold to keep a region. If not set it will equal 0.0
-    maxthresh: f32,        // maximum threshold to keep a region. if not set it will equal 0.0
+    minthresh: Option<f32>, // discard a region if a bin is at or below this threshold
+    maxthresh: Option<f32>, // discard a region if a bin is at or above this threshold
     blacklist: &str,       // path to blacklist BED file, or "None"
     averagetypebins: &str, // operation to summarize values over bins. Default is mean.
     sortregions: &str, // either ascend, descend or keep. Default is keep (and ignores sortusing).
@@ -134,12 +134,11 @@ pub fn r_computematrix(
 
     // If there is a blacklist, read it and build an index.
     let blacklist_index: Option<Arc<BlacklistIndex>> = if blacklist != "None" {
-        let isbed = is_bed_or_gtf(blacklist);
+        let isbed = is_bed_or_gtf(blacklist)?;
         match isbed.as_str() {
             "gtf" => panic!("Error: Please provide a bed file for the blacklist."),
             "bed" => {
-                let (bls, _) =
-                    read_bedfile(&blacklist.to_string(), false, &chromsizes);
+                let (bls, _) = read_bedfile(&blacklist.to_string(), false, &chromsizes)?;
                 let idx = BlacklistIndex::from_regions(&bls);
                 Some(Arc::new(idx))
             }
@@ -154,17 +153,34 @@ pub fn r_computematrix(
     for bed in region_files.iter() {
         let entryname = Path::new(bed)
             .file_stem()
-            .unwrap_or_else(|| panic!("Could not determine a file stem/label for region file '{}'", bed))
+            .unwrap_or_else(|| {
+                panic!(
+                    "Could not determine a file stem/label for region file '{}'",
+                    bed
+                )
+            })
             .to_string_lossy()
             .into_owned();
-        regionlabels.push(entryname);
+        // Keep group labels unique
+        let mut label = entryname.clone();
+        let mut i = 0;
+        while regionlabels.contains(&label) {
+            i += 1;
+            label = format!("{}_r{}", entryname, i);
+        }
+        regionlabels.push(label);
     }
     if samples_label.is_empty() {
         // no samples labels provided via CLI, retrieve them from bigwig names
         for bw in bw_files.iter() {
             let entryname = Path::new(bw)
                 .file_stem()
-                .unwrap_or_else(|| panic!("Could not determine a file stem/label for bigwig file '{}'", bw))
+                .unwrap_or_else(|| {
+                    panic!(
+                        "Could not determine a file stem/label for bigwig file '{}'",
+                        bw
+                    )
+                })
                 .to_string_lossy()
                 .into_owned();
             samples_label.push(entryname);
@@ -212,56 +228,53 @@ pub fn r_computematrix(
     let pool = ThreadPoolBuilder::new()
         .num_threads(nproc)
         .build()
-        .unwrap_or_else(|e| panic!("Failed to build a thread pool with {} threads: {}", nproc, e));
+        .unwrap_or_else(|e| {
+            panic!(
+                "Failed to build a thread pool with {} threads: {}",
+                nproc, e
+            )
+        });
 
     // Parse regions from bed files. Note that we retain the name of the bed file (in case there are more then 1)
     // Additionaly, score and strand are also retained, if it's a 3-column bed file we just fill in '.'
     let mut regions: Vec<Region> = Vec::new();
-    let mut regionsizes: HashMap<String, u32> = HashMap::new();
-    let mut regionslices: Vec<(usize, usize)> = Vec::new();
-    let mut cursor: usize = 0;
 
     // Pre-allocate capacity for regions to avoid multiple reallocations
     let total_regions_estimate = region_files
         .iter()
         .map(|r| {
-            let ftype = is_bed_or_gtf(r);
-            match ftype.as_str() {
+            let ftype = is_bed_or_gtf(r)?;
+            Ok(match ftype.as_str() {
                 "gtf" => 1000, // rough estimate for GTF files
                 "bed" => 1000, // rough estimate for BED files
                 _ => 0,
-            }
+            })
         })
+        .collect::<Result<Vec<usize>, FileHandlerError>>()?
+        .into_iter()
         .sum::<usize>();
 
     regions.reserve(total_regions_estimate);
 
     // Collect region data in parallel and then merge
-    let region_data: Vec<(Vec<Region>, (String, u32))> = region_files.par_iter()
+    let region_data: Vec<(Vec<Region>, (String, u32))> = region_files
+        .par_iter()
         .map(|r| {
-            let ftype = is_bed_or_gtf(r);
+            let ftype = is_bed_or_gtf(r)?;
 
             match ftype.as_str() {
-                "gtf" => read_gtffile(r, &gtfparse, chromsizes.keys().collect()),
+                "gtf" => Ok(read_gtffile(r, &gtfparse, chromsizes.keys().collect())),
                 "bed" => read_bedfile(r, metagene, &chromsizes),
                 _ => panic!("Only .bed and .gtf files are allowed (as determined by the number of columns). File = {}", ftype),
             }
         })
-        .collect();
+        .collect::<Result<Vec<_>, FileHandlerError>>()?;
 
-    // Merge regions and region sizes
-    // Track which group (region file) each region belongs to, by index.
-    let mut group_of_region: Vec<usize> = Vec::with_capacity(cursor);
-    for (group_idx, (reg, regsize)) in region_data.into_iter().enumerate() {
-        let n = reg.len();
-        regions.extend(reg);
-        regionsizes.insert(regsize.0.clone(), regsize.1);
-
-        if n > 0 {
-            regionslices.push((cursor, cursor + n - 1));
-            group_of_region.extend(std::iter::repeat(group_idx).take(n));
-            cursor += n;
-        }
+    // Track which input file each row belongs to, even when file stems match.
+    let mut group_of_region = Vec::with_capacity(total_regions_estimate);
+    for (group_idx, (rows, _)) in region_data.into_iter().enumerate() {
+        group_of_region.extend(std::iter::repeat_n(group_idx, rows.len()));
+        regions.extend(rows);
     }
 
     // Define slop regions, which contain the actual 'bins' to query the bigwig files.
@@ -345,55 +358,34 @@ fn should_skip_row(row: &[f32], scale_regions: &Scalingregions) -> bool {
     if scale_regions.skipzero && row.iter().all(|&x| x == 0.0) {
         return true;
     }
-    if scale_regions.minthresh != 0.0
-        && !row.iter().any(|&x| x.is_nan())
-        && row.iter().any(|&x| x <= scale_regions.minthresh)
-    {
-        return true;
+    let (min, max) = (scale_regions.minthresh, scale_regions.maxthresh);
+    if (min.is_none() && max.is_none()) || row.iter().any(|x| x.is_nan()) {
+        return false;
     }
-    if scale_regions.maxthresh != 0.0
-        && !row.iter().any(|&x| x.is_nan())
-        && row.iter().any(|&x| x >= scale_regions.maxthresh)
-    {
-        return true;
-    }
-    false
+    row.iter().any(|&x| {
+        min.is_some_and(|threshold| x <= threshold) || max.is_some_and(|threshold| x >= threshold)
+    })
 }
 
 fn recompute_regionsizes(
     group_of_region: &[usize],
-    scale_regions: &Scalingregions,
-) -> (HashMap<String, u32>, Vec<(usize, usize)>) {
-    let mut filtered_regionsizes: HashMap<String, u32> = HashMap::new();
-    for label in &scale_regions.regionlabels {
-        filtered_regionsizes.insert(label.clone(), 0);
-    }
+    group_count: usize,
+) -> (Vec<u32>, Vec<(usize, usize)>) {
+    let mut sizes = vec![0; group_count];
     for &group_idx in group_of_region {
-        *filtered_regionsizes
-            .get_mut(&scale_regions.regionlabels[group_idx])
-            .unwrap_or_else(|| {
-                panic!(
-                    "Region group label '{}' not found in filtered_regionsizes map",
-                    scale_regions.regionlabels[group_idx]
-                )
-            }) += 1;
+        sizes[group_idx] += 1;
     }
 
-    // Build filtered regionslices in label order, matching the sorting logic expectations.
-    let mut slices: Vec<(usize, usize)> = Vec::new();
-    let mut cursor = 0usize;
-    for label in &scale_regions.regionlabels {
-        let count = *filtered_regionsizes
-            .get(label)
-            .unwrap_or_else(|| panic!("Region label '{}' not found in filtered_regionsizes map", label))
-            as usize;
+    let mut slices = Vec::new();
+    let mut cursor = 0;
+    for &size in &sizes {
+        let count = size as usize;
         if count > 0 {
             slices.push((cursor, cursor + count - 1));
             cursor += count;
         }
     }
-
-    (filtered_regionsizes, slices)
+    (sizes, slices)
 }
 
 fn matrix_dump(
@@ -432,7 +424,7 @@ fn matrix_dump(
     let filtered_group_of_region: Vec<usize> =
         keep_indices.iter().map(|&i| group_of_region[i]).collect();
     let (filtered_regionsizes, filtered_regionslices) =
-        recompute_regionsizes(&filtered_group_of_region, &scale_regions);
+        recompute_regionsizes(&filtered_group_of_region, scale_regions.regionlabels.len());
 
     if sortregions != "keep" {
         if verbose {

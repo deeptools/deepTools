@@ -2,10 +2,12 @@ import os
 import tempfile
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 from matplotlib.testing.compare import compare_images
 
 import deeptools.plotHeatmap
+from deeptools.heatmapper import computeSilhouetteScore
 
 TEST_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_data")
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_plotHeatmap")
@@ -191,3 +193,15 @@ def test_plotHeatmap_colors_invalid():
             deeptools.plotHeatmap.main(args)
     finally:
         cleanup(plotfile)
+
+
+@pytest.mark.parametrize("values, labels, expected", [
+    ([1, 2, 10], [0, 0, 1], [8 / 9, 7 / 8, 0]),  # singleton has the highest label
+    ([10, 1, 2], [0, 1, 1], [0, 8 / 9, 7 / 8]),  # singleton has a lower label
+])
+def test_silhouette_two_row_cluster_and_singleton(values, labels, expected):
+    x = np.array(values, dtype=float)
+    d = np.abs(x[:, None] - x[None, :])
+    np.fill_diagonal(d, np.nan)
+    scores = [computeSilhouetteScore(d, i, np.array(labels)) for i in range(3)]
+    assert scores == pytest.approx(expected)

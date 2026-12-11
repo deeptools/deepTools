@@ -249,9 +249,18 @@ mod mnase_centre_tests {
 
     fn mnase_filters() -> Alignmentfilters {
         Alignmentfilters::new(
-            None, None, None, None, None, None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
             Some(true), // MNase mode
-            None, None, None, None, None,
+            None,
+            None,
+            None,
+            None,
+            None,
         )
     }
 
@@ -289,5 +298,59 @@ mod mnase_centre_tests {
         // fragment [1000, 1131): centre 1065
         let rec = proper_pair_forward_read(1000, 131);
         assert_eq!(af.manipulate_record(&rec), Some(vec![1064, 1065, 1066]));
+    }
+}
+
+mod fraglen_filter_tests {
+    use super::*;
+    use rust_htslib::bam::record::{Cigar, CigarString, Record};
+
+    fn fraglen_filters(min: Option<u32>, max: Option<u32>) -> Alignmentfilters {
+        Alignmentfilters::new(
+            None, None, None, None, min, max, None, None, None, None, None, None,
+        )
+    }
+
+    fn read(flags: u16, insert_size: i64) -> Record {
+        let mut rec = Record::new();
+        rec.set(
+            b"r",
+            Some(&CigarString(vec![Cigar::Match(50)])),
+            &[b'A'; 50],
+            &[30u8; 50],
+        );
+        rec.set_tid(0);
+        rec.set_pos(100);
+        rec.set_flags(flags);
+        rec.set_insert_size(insert_size);
+        rec
+    }
+
+    #[test]
+    fn test_min_only_keeps_longer_fragments() {
+        let af = fraglen_filters(Some(100), None);
+        assert!(!af.filter_record(&read(99, 150), "chr1"));
+        assert!(af.filter_record(&read(99, 50), "chr1"));
+    }
+
+    #[test]
+    fn test_min_only_single_end() {
+        let af = fraglen_filters(Some(30), None);
+        assert!(!af.filter_record(&read(0, 0), "chr1"));
+    }
+
+    #[test]
+    fn test_max_only_drops_longer_fragments() {
+        let af = fraglen_filters(None, Some(200));
+        assert!(!af.filter_record(&read(99, 150), "chr1"));
+        assert!(af.filter_record(&read(99, 250), "chr1"));
+    }
+
+    #[test]
+    fn test_min_and_max() {
+        let af = fraglen_filters(Some(100), Some(200));
+        assert!(!af.filter_record(&read(99, 150), "chr1"));
+        assert!(af.filter_record(&read(99, 50), "chr1"));
+        assert!(af.filter_record(&read(99, 250), "chr1"));
     }
 }
