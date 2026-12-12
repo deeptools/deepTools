@@ -68,7 +68,7 @@ def test_bigwigCompare_skipZeroOverZero():
     bwComp.main(args)
     with open(outfile, 'r') as _foo:
         resp = _foo.readlines()
-    expected = ['3R\t100\t200\t-1\n']
+    expected = ['3R\t100\t200\t-1\n', 'chr_cigar\t0\t50\t-0.736966\n']
     assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
     unlink(outfile)
 

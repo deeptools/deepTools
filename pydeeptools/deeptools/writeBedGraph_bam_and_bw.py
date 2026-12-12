@@ -96,6 +96,8 @@ def writeBedGraph_worker(
                                  "to continue")
 
             if skipZeroOverZero and np.sum(tileCoverage) == 0:
+                if previousValue is not None and not np.isnan(previousValue):
+                    _file.write(toBytes(f"{chrom}\t{writeStart}\t{writeEnd}\t{previousValue:g}\n"))
                 previousValue = None
                 continue
 
