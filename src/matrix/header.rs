@@ -2,11 +2,10 @@
 
 use crate::covcalc::Scalingregions;
 use itertools::Itertools;
-use std::collections::HashMap;
 
 pub fn header_matrix(
     scale_regions: &Scalingregions,
-    regionsizes: &HashMap<String, u32>,
+    regionsizes: &[u32],
     sortregions: &str,
     sortusing: &str,
 ) -> String {
@@ -65,17 +64,9 @@ pub fn header_matrix(
         "\"missing data as zero\":{},",
         scale_regions.missingdata_as_zero
     ));
-    // Unimplemented arguments, but they need to be present in header for now anyway.
-    let minthresh_str = if scale_regions.minthresh != 0.0 {
-        format!("{}", scale_regions.minthresh)
-    } else {
-        "null".to_string()
-    };
-    let maxthresh_str = if scale_regions.maxthresh != 0.0 {
-        format!("{}", scale_regions.maxthresh)
-    } else {
-        "null".to_string()
-    };
+    let float_or_null = |t: Option<f32>| t.map_or("null".to_string(), |v| v.to_string());
+    let minthresh_str = float_or_null(scale_regions.minthresh);
+    let maxthresh_str = float_or_null(scale_regions.maxthresh);
     headstr.push_str(
         &format!("\"min threshold\":{},\"max threshold\":{},\"scale\":{},\"skip zeros\":{},\"nan after end\":{},", minthresh_str, maxthresh_str, scale_regions.scale, scale_regions.skipzero, scale_regions.nan_after_end)
     );
@@ -115,13 +106,8 @@ pub fn header_matrix(
     let mut groupbounds: Vec<u32> = Vec::new();
     groupbounds.push(0);
     let mut cumsum: u32 = 0;
-    for regionlabel in scale_regions.regionlabels.iter() {
-        cumsum += regionsizes.get(regionlabel).unwrap_or_else(|| {
-            panic!(
-                "Region label '{}' not found in regionsizes map",
-                regionlabel
-            )
-        });
+    for size in regionsizes {
+        cumsum += size;
         groupbounds.push(cumsum);
     }
     let groupbounds = format!(
