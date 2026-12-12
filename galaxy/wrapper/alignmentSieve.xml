@@ -8,6 +8,7 @@
     <command>
 <![CDATA[
         #import re
+        #import shlex
         #set label = re.sub('[^\.\s\w\-]', '_', str($bamfile.element_identifier))
         ln -s '$bamfile' one.bam &&
         #if $bamfile.ext == 'bam':
@@ -63,9 +64,8 @@
             --filteredOutReads '$outFileFiltered'
         #end if
 
-        #if $shift:
-            #set shifts = " ".join(["'{}'".format(x) for x in $shift.split(" ")])
-            --shift $shifts
+        #if str($shift).strip():
+            --shift #echo ' '.join(shlex.quote(x) for x in str($shift).split())#
         #elif $ATACshift:
             --ATACshift
         #end if
@@ -100,7 +100,9 @@
                   refer to fragments whose read 1 is on the left or
                   right, respectively. Consequently, it is possible to
                   take strand into consideration for strand-specific
-                  protocols. Note that only properly paired reads are considered."/>
+                  protocols. Note that only properly paired reads are considered.">
+            <validator type="regex" message="Give 2 or 4 integers separated by spaces">^\s*-?[0-9]+\s+-?[0-9]+(\s+-?[0-9]+\s+-?[0-9]+)?\s*$</validator>
+        </param>
         <param argument="--ATACshift" type="boolean" label="Shift fragment ends as appropriate for ATAC-seq"/>
         <param argument="--keepTags" type="text" label="Auxiliary tags to keep on shifted reads" value="" optional="true" size="30"
             help="Space-separated two-character SAM tags (for example CB UB) copied from the input onto shifted BAM records. By default shifting drops all tags. Only used together with a shift and BAM output. Tags are copied verbatim, so tags that describe the original alignment (such as NM, MD or SA) will be stale.">
