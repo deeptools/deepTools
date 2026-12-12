@@ -17,6 +17,26 @@
 * --missingDataAsZero no longer takes bases exceeding chromosome bounds as 0 values but rather purges the bins
 * large scale values precision slightly altered with new backend (f32 vs f64)
 
+## [4.1.1](https://github.com/deeptools/deepTools/compare/4.1.0...4.1.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* apply zero thresholds in computeMatrix ([#1503](https://github.com/deeptools/deepTools/issues/1503)) ([14f8aa0](https://github.com/deeptools/deepTools/commit/14f8aa0698d44d52b9463a1014a27216d918d282))
+* deduplicate computeMatrix groups ([37ca8c7](https://github.com/deeptools/deepTools/commit/37ca8c7cbd7dbcfc606260ae4275f87ad40edfed))
+* don't drop all reads when only --minFragmentLength is set ([#1529](https://github.com/deeptools/deepTools/issues/1529)) ([eeb6c1d](https://github.com/deeptools/deepTools/commit/eeb6c1d2f35562aee72fab2f56c44724a43781b9))
+* **filehandler:** report bw write and bed parse errors ([#1517](https://github.com/deeptools/deepTools/issues/1517)) ([a661c9c](https://github.com/deeptools/deepTools/commit/a661c9ca07bb0889f1e26b7659ebdae8db62c44d))
+* keep computeMatrix groups distinct when filenames match ([#1502](https://github.com/deeptools/deepTools/issues/1502)) ([37ca8c7](https://github.com/deeptools/deepTools/commit/37ca8c7cbd7dbcfc606260ae4275f87ad40edfed))
+* preserve missing signal when clustering heatmaps ([#1505](https://github.com/deeptools/deepTools/issues/1505)) ([845098f](https://github.com/deeptools/deepTools/commit/845098f50288794dc95b67a354a4336b5acafc6b))
+* score singleton and two-row heatmap clusters correctly ([#1504](https://github.com/deeptools/deepTools/issues/1504)) ([2fef1bc](https://github.com/deeptools/deepTools/commit/2fef1bcebeb82ce98d2a8a3c644c74274b5f887d))
+* write final zero-valued bigwigCompare intervals ([#1506](https://github.com/deeptools/deepTools/issues/1506)) ([a358071](https://github.com/deeptools/deepTools/commit/a35807158d96f155cb4ed2b2c43a580eb68226d7))
+* write hanging interval before skipping zero-over-zero bins ([a358071](https://github.com/deeptools/deepTools/commit/a35807158d96f155cb4ed2b2c43a580eb68226d7))
+
+
+### Documentation
+
+* correct bigwigCompare reciprocal-ratio help ([#1525](https://github.com/deeptools/deepTools/issues/1525)) ([a36f100](https://github.com/deeptools/deepTools/commit/a36f100d3266f26bd7916d5391f0a73d7d069af5))
+
 ## [4.1.0](https://github.com/deeptools/deepTools/compare/4.0.0...4.1.0) (2026-11-17)
 
 
