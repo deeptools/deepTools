@@ -19,6 +19,9 @@ pub enum NormalizationError {
     /// RPGC without an effective genome size.
     #[error("RPGC normalization requires a non-zero effective genome size")]
     MissingEffectiveGenomeSize,
+    /// BPM with no counts in any bin.
+    #[error("BPM normalization requires at least one read counted in a bin")]
+    NoBinnedCounts,
 }
 
 /// Normalization method (`--normalizeUsing`).
@@ -81,16 +84,7 @@ impl FromStr for ScaleFactorsMethod {
 }
 
 /// Scale factor for one sample; `preset` (`--scaleFactor`) overrides `method`.
-///
-/// `bin_sum` is the sum of the raw per-bin counts (the BPM denominator), excluding the
-/// chromosomes ignored for normalization. Zero mapped reads (or, for BPM, a zero `bin_sum`)
-/// gives `inf`.
-///
-/// BPM only needs `bin_sum` because the scale factor is applied after binning:
-/// `bam_pileup` workers write unscaled counts to temp files and return their partial sums,
-/// which are reduced like the mapped-read count, and the scale factor is applied while the
-/// temp files are streamed into the output. (deepTools 3.x fixed the scale factor before
-/// binning and applied it inside each worker, so the bin total was not yet known.)
+/// `bin_sum` (BPM denominator) is the sum of per-bin counts outside ignored chromosomes.
 pub fn scale_factor(
     method: Normalization,
     mapped: u32,
@@ -111,7 +105,12 @@ pub fn scale_factor(
         // reads per tile / total reads (millions)
         Normalization::Cpm => 1.0 / mmr,
         // reads per tile / sum of reads over all tiles (millions)
-        Normalization::Bpm => (1e6 / bin_sum as f64) as f32,
+        Normalization::Bpm => {
+            if bin_sum == 0 {
+                return Err(NormalizationError::NoBinnedCounts);
+            }
+            (1e6 / bin_sum as f64) as f32
+        }
         // 1x coverage: mapped reads * read length / effective genome size
         Normalization::Rpgc => {
             if effective_genome_size == 0 {

@@ -84,9 +84,20 @@ mod scale_factor_tests {
     #[test]
     fn test_zero_mapped_reads_gives_non_finite() {
         // Same as previous releases: no error, the scale factor is inf.
-        for m in [Normalization::Rpkm, Normalization::Cpm, Normalization::Bpm, Normalization::Rpgc] {
+        for m in [Normalization::Rpkm, Normalization::Cpm, Normalization::Rpgc] {
             let sf = scale_factor(m, 0, 0, 10, 10000, 20.0, None).unwrap();
             assert!(!sf.is_finite(), "{:?} with zero mapped reads gave {}", m, sf);
+        }
+    }
+
+    #[test]
+    fn test_bpm_zero_bin_sum_is_error() {
+        // mapped > 0 but no bin hit (e.g. --region where every read crosses the edge)
+        for mapped in [0, 1000] {
+            assert_eq!(
+                scale_factor(Normalization::Bpm, mapped, 0, 10, 10000, 20.0, None),
+                Err(NormalizationError::NoBinnedCounts)
+            );
         }
     }
 
