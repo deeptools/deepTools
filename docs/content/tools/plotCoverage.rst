@@ -21,6 +21,31 @@ The second plot helps you answer the question *what is the fraction of the genom
 
 .. image:: ../../images/plotCoverage_annotated.png
 
+Sample order and colors
+^^^^^^^^^^^^^^^^^^^^^^^
+
+Both legends follow the order of the files in ``--bamfiles``. If you supply
+``--labels``, each label corresponds to the file in the same position. To
+display labels in numeric order, list the files and labels in that order:
+
+.. code:: bash
+
+   plotCoverage --bamfiles S2.bam S9.bam S10.bam \
+      --labels S2 S9 S10 --plotFile coverage.png
+
+Both panels assign colors in sample order using Matplotlib's color cycle.
+``--ggplot`` applies the ggplot style, which includes its own cycle.
+For a custom palette, add the following line to a ``matplotlibrc`` file in
+your working directory and run the command above without ``--ggplot``:
+
+.. code:: text
+
+   axes.prop_cycle: cycler(color=['steelblue', 'darkorange', 'seagreen'])
+
+See the `Matplotlib configuration guide
+<https://matplotlib.org/stable/users/explain/customizing.html#the-matplotlibrc-file>`_
+for other locations for the configuration file.
+
 Usage example
 ^^^^^^^^^^^^^^
 
