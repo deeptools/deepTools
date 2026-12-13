@@ -1,4 +1,4 @@
-use crate::calc::median;
+use crate::calc::{median, round6};
 use crate::covcalc::{Region, bam_pileup, parse_regions, region_divider};
 use crate::filehandler::{bam_ispaired, is_bed_or_gtf, read_bedfile, write_covfile};
 use crate::filtering::Alignmentfilters;
@@ -297,15 +297,14 @@ pub fn r_bamcoverage(
                                 l, e
                             )
                         }),
-                        value: (fields[3].parse::<f32>().unwrap_or_else(|e| {
-                            panic!(
-                                "Failed to parse coverage value in bedgraph line '{}': {}",
-                                l, e
-                            )
-                        }) * sf
-                            * 100.0)
-                            .round()
-                            / 100.0,
+                        value: round6(
+                            fields[3].parse::<f32>().unwrap_or_else(|e| {
+                                panic!(
+                                    "Failed to parse coverage value in bedgraph line '{}': {}",
+                                    l, e
+                                )
+                            }) * sf,
+                        ),
                     },
                 ))
             }

@@ -1,4 +1,4 @@
-use crate::calc::deseq_scalefactors;
+use crate::calc::{deseq_scalefactors, round6};
 use crate::covcalc::{Gtfparse, Region};
 use crate::covcalc::{
     TempZip, bam_pileup, filter_regions_by_supregion, parse_regions, region_divider,
@@ -305,7 +305,7 @@ pub fn r_mbams(
                         .collect();
                     let counts = lines
                         .par_iter()
-                        .map(|x| (x.3 * 100.0).round() / 100.0)
+                        .map(|x| round6(x.3))
                         .collect::<Vec<_>>();
                     let regions: (String, String, String) =
                         (lines[0].0.clone(), lines[0].1.clone(), lines[0].2.clone());
