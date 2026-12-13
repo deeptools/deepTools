@@ -222,8 +222,8 @@
             <output name="outFileName" ftype="bedgraph">
                 <assert_contents>
                     <has_text_matching expression="3R\t0\t50\t1"/>
-                    <has_text_matching expression="3R\t50\t100\t0.67"/>
-                    <has_text_matching expression="3R\t100\t150\t1.33"/>
+                    <has_text_matching expression="3R\t50\t100\t0.666667"/>
+                    <has_text_matching expression="3R\t100\t150\t1.333333"/>
                     <has_text_matching expression="3R\t150\t200\t1"/>
                 </assert_contents>
             </output>
@@ -239,8 +239,8 @@
             <param name="advancedOpt|skipZeroOverZero" value="--skipZeroOverZero"/>
             <output name="outFileName" ftype="bedgraph">
                 <assert_contents>
-                    <has_text_matching expression="3R\t90\t100\t0.67"/>
-                    <has_text_matching expression="3R\t140\t150\t1.33"/>
+                    <has_text_matching expression="3R\t90\t100\t0.666667"/>
+                    <has_text_matching expression="3R\t140\t150\t1.333333"/>
                     <has_text_matching expression="3R\t190\t200\t1"/>
                 </assert_contents>
             </output>
@@ -256,7 +256,7 @@
             <param name="advancedOpt|skipNAs" value="true"/>
             <output name="outFileName" ftype="bedgraph">
                 <assert_contents>
-                    <has_text_matching expression="3R\t100\t150\t1.33"/>
+                    <has_text_matching expression="3R\t100\t150\t1.333333"/>
                     <has_text_matching expression="3R\t150\t200\t1"/>
                 </assert_contents>
             </output>

@@ -19,6 +19,9 @@ pub enum NormalizationError {
     /// RPGC without an effective genome size.
     #[error("RPGC normalization requires a non-zero effective genome size")]
     MissingEffectiveGenomeSize,
+    /// BPM with no counts in any bin.
+    #[error("BPM normalization requires at least one read counted in a bin")]
+    NoBinnedCounts,
 }
 
 /// Normalization method (`--normalizeUsing`).
@@ -28,7 +31,7 @@ pub enum Normalization {
     Rpkm,
     /// Counts per million.
     Cpm,
-    /// Bins per million.
+    /// Bins per million: counts per bin / sum of counts over all bins (in millions).
     Bpm,
     /// Reads per genomic content (1x).
     Rpgc,
@@ -80,10 +83,12 @@ impl FromStr for ScaleFactorsMethod {
     }
 }
 
-/// Scale factor for one sample; `preset` (`--scaleFactor`) overrides `method`. Zero mapped reads gives `inf`.
+/// Scale factor for one sample; `preset` (`--scaleFactor`) overrides `method`.
+/// `bin_sum` (BPM denominator) is the sum of per-bin counts outside ignored chromosomes.
 pub fn scale_factor(
     method: Normalization,
     mapped: u32,
+    bin_sum: u64,
     binsize: u32,
     effective_genome_size: u64,
     readlen: f32,
@@ -99,10 +104,12 @@ pub fn scale_factor(
         Normalization::Rpkm => 1.0 / (mmr * bs_kb),
         // reads per tile / total reads (millions)
         Normalization::Cpm => 1.0 / mmr,
-        // bins per million mapped reads
+        // reads per tile / sum of reads over all tiles (millions)
         Normalization::Bpm => {
-            let tmp = (mapped as f32 / bs_kb) / 1e6;
-            1.0 / (tmp * bs_kb)
+            if bin_sum == 0 {
+                return Err(NormalizationError::NoBinnedCounts);
+            }
+            (1e6 / bin_sum as f64) as f32
         }
         // 1x coverage: mapped reads * read length / effective genome size
         Normalization::Rpgc => {
@@ -122,6 +129,8 @@ pub struct SampleStats {
     pub mapped: u32,
     /// Median read length.
     pub readlen: f32,
+    /// Sum of the raw per-bin counts, excluding ignored chromosomes.
+    pub bin_sum: u64,
 }
 
 /// Scale factors for a pair of samples. An empty sample gives `NaN` with `ReadCount`.
@@ -142,7 +151,15 @@ pub fn scale_factor_bamcompare(
         }
         ScaleFactorsMethod::None => {
             let sf = |s: SampleStats| {
-                scale_factor(norm, s.mapped, binsize, effective_genome_size, s.readlen, None)
+                scale_factor(
+                    norm,
+                    s.mapped,
+                    s.bin_sum,
+                    binsize,
+                    effective_genome_size,
+                    s.readlen,
+                    None,
+                )
             };
             Ok((sf(samples[0])?, sf(samples[1])?))
         }

@@ -74,12 +74,23 @@ mod scalefactor_calculations_tests {
         let r2 = calc_ratio(cov1, cov2, &sf1, &sf2, &pc1, &pc2, ratio);
         let r3 = calc_ratio(cov1, cov2, &sf1, &sf2, &pc1, &pc2, reciprocal_ratio);
         let r4 = calc_ratio(cov1, cov2, &sf1, &sf2, &pc1, &pc2, subtract);
-        assert_eq!(r1, -1.87);
-        assert_eq!(r2, 0.27);
+        // log2(6/22)
+        assert_eq!(r1, -1.874469);
+        assert_eq!(r2, 0.272727);
         // 6/22 < 1, so the reciprocal ratio is -22/6
-        assert_eq!(r3, -3.67);
+        assert_eq!(r3, -3.666667);
         // subtract ignores pseudocounts: 5*1 - 10*2
         assert_eq!(r4, -15.0);
+    }
+
+    #[test]
+    fn test_round6() {
+        assert_eq!(round6(1.0 / 3.0), 0.333333);
+        assert_eq!(round6(-2.0 / 3.0), -0.666667);
+        assert_eq!(round6(2.5), 2.5);
+        assert_eq!(round6(4e-7), 0.0);
+        // printed as written to bedGraph: no f32 noise digits
+        assert_eq!(format!("{}", round6(0.1234567)), "0.123457");
     }
 
     #[test]

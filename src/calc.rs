@@ -109,6 +109,11 @@ pub fn std_float(fvec: &[&f32]) -> f32 {
     stdsumnorm.sqrt() as f32
 }
 
+/// Round to 6 decimals; via f64 so the f32 prints cleanly (0.123457, not 0.12345699).
+pub fn round6(v: f32) -> f32 {
+    ((v as f64 * 1e6).round() / 1e6) as f32
+}
+
 pub fn calc_ratio(
     cov1: f32,
     cov2: f32,
@@ -120,60 +125,32 @@ pub fn calc_ratio(
 ) -> f32 {
     // Pseudocounts are only used in log2, ratio and reciprocal_ratio operations
     // First scale factor is applied, then pseudocount, if applicable.
-    match operation {
-        "log2" => {
-            let num: f32 = (cov1 * *sf1) + *pseudocount1;
-            let den: f32 = (cov2 * *sf2) + *pseudocount2;
-            let fcov: f32 = (num / den).log2();
-            return (fcov * 100.0).round() / 100.0;
-        }
-        "ratio" => {
-            let num: f32 = (cov1 * *sf1) + *pseudocount1;
-            let den: f32 = (cov2 * *sf2) + *pseudocount2;
-            let fcov: f32 = num / den;
-            return (fcov * 100.0).round() / 100.0;
-        }
+    let num: f32 = (cov1 * *sf1) + *pseudocount1;
+    let den: f32 = (cov2 * *sf2) + *pseudocount2;
+    let fcov: f32 = match operation {
+        "log2" => (num / den).log2(),
+        "ratio" => num / den,
+        // a/b if a/b >= 1, else -b/a (negative fold change), as in the
+        // --operation help and the 3.5.x implementation.
         "reciprocal_ratio" => {
-            // a/b if a/b >= 1, else -b/a (negative fold change), as in the
-            // --operation help and the 3.5.x implementation.
-            let num: f32 = (cov1 * *sf1) + *pseudocount1;
-            let den: f32 = (cov2 * *sf2) + *pseudocount2;
-            let ratio: f32 = num / den;
-            if ratio >= 1.0 {
-                return (ratio * 100.0).round() / 100.0;
+            if num / den >= 1.0 {
+                num / den
             } else {
-                let fcov: f32 = -den / num;
-                return (fcov * 100.0).round() / 100.0;
+                -den / num
             }
         }
-        "subtract" => {
-            // No pseudocount, as in 3.5.x (it only shifted the output by p1 - p2).
-            let fcov: f32 = (cov1 * *sf1) - (cov2 * *sf2);
-            return (fcov * 100.0).round() / 100.0;
-        }
+        // No pseudocount, as in 3.5.x (it only shifted the output by p1 - p2).
+        "subtract" => (cov1 * *sf1) - (cov2 * *sf2),
         // The remaining operations output the scaled signal(s) without any
         // pseudocount (the --pseudocount help: only used with log2 / ratio).
-        "first" => {
-            let fcov: f32 = cov1 * *sf1;
-            return (fcov * 100.0).round() / 100.0;
-        }
-        "second" => {
-            let fcov: f32 = cov2 * *sf2;
-            return (fcov * 100.0).round() / 100.0;
-        }
-        "add" => {
-            let fcov: f32 = (cov1 * *sf1) + (cov2 * *sf2);
-            return (fcov * 100.0).round() / 100.0;
-        }
-        "mean" => {
-            let fcov: f32 = ((cov1 * *sf1) + (cov2 * *sf2)) / 2.0;
-            return (fcov * 100.0).round() / 100.0;
-        }
-        _ => {
-            // The CLI restricts --operation to the eight choices above.
-            panic!("Unknown bamCompare operation '{}'", operation);
-        }
-    }
+        "first" => cov1 * *sf1,
+        "second" => cov2 * *sf2,
+        "add" => (cov1 * *sf1) + (cov2 * *sf2),
+        "mean" => ((cov1 * *sf1) + (cov2 * *sf2)) / 2.0,
+        // The CLI restricts --operation to the eight choices above.
+        _ => panic!("Unknown bamCompare operation '{}'", operation),
+    };
+    round6(fcov)
 }
 
 /// DESeq median-of-ratios scale factors, one per column (bins x samples).

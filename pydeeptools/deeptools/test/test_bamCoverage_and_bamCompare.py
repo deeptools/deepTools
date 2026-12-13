@@ -203,7 +203,7 @@ def test_bam_compare_ZoverZ():
 
     with open(outfile, 'r') as _foo:
         resp = _foo.readlines()
-    expected = ['3R\t50\t100\t-1\n', '3R\t100\t150\t0\n', '3R\t150\t200\t-0.58\n']
+    expected = ['3R\t50\t100\t-1\n', '3R\t100\t150\t0\n', '3R\t150\t200\t-0.584962\n']
     assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
     unlink(outfile)
 
@@ -277,11 +277,11 @@ def test_bam_compare_scale_factors_ratio():
 
         ------------------------------------------------------------------------------
 
-        ratio:             0      (0+1)/(1*0.5+1)=0.67             (1+1)/(1+2*0.5)=1
-        (scale factors [1,0.5])                   (1+1)/(1+1*0.5)=1.33
+        ratio:             0      (0+1)/(1*0.5+1)=0.666667         (1+1)/(1+2*0.5)=1
+        (scale factors [1,0.5])                   (1+1)/(1+1*0.5)=1.333333
         """
 
-        expected = ['3R\t0\t50\t1\n', '3R\t50\t100\t0.67\n', '3R\t100\t150\t1.33\n', '3R\t150\t200\t1\n']
+        expected = ['3R\t0\t50\t1\n', '3R\t50\t100\t0.666667\n', '3R\t100\t150\t1.333333\n', '3R\t150\t200\t1\n']
         assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
         unlink(outfile)
 
@@ -328,6 +328,82 @@ def test_bam_compare_scale_factors_subtract():
         unlink(outfile)
 
 
+def test_bam_coverage_normalizeUsingBPM():
+    """
+    BPM divides by the sum of the per-bin counts, not by the number of mapped reads.
+    At --binSize 25 each 50 bp read of testB.bam lands in 2 bins: 4 reads, 8 binned counts.
+    BPM = count * 1e6 / 8 = count * 125000 (CPM would be count * 250000).
+    """
+    _, outfile = tempfile.mkstemp(suffix=".bg")
+    args = f"-b {BAMFILE_B} -o {outfile} --binSize 25 --normalizeUsing BPM -p 2 " \
+           "--outFileFormat bedgraph".split()
+    bam_cov.main(args)
+    with open(outfile, 'r') as _foo:
+        resp = _foo.readlines()
+    expected = ['3R\t0\t50\t0\n', '3R\t50\t150\t125000\n', '3R\t150\t200\t250000\n']
+    assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
+    unlink(outfile)
+
+
+@pytest.mark.parametrize("bamfile", [BAMFILE_A, BAMFILE_B])
+@pytest.mark.parametrize("binsize", [1, 10, 25, 50])
+@pytest.mark.parametrize("nproc", [1, 3])
+def test_bam_coverage_BPM_sums_to_one_million(bamfile, binsize, nproc):
+    """
+    A BPM track sums to 1e6 over its bins, whatever the bin size or number of threads.
+    """
+    _, outfile = tempfile.mkstemp(suffix=".bg")
+    args = f"-b {bamfile} -o {outfile} --binSize {binsize} --normalizeUsing BPM -p {nproc} " \
+           "--outFileFormat bedgraph".split()
+    bam_cov.main(args)
+    with open(outfile, 'r') as _foo:
+        # collapsed lines span several bins
+        total = sum(float(v) * (int(e) - int(s)) / binsize
+                    for _, s, e, v in (line.split() for line in _foo))
+    assert total == pytest.approx(1e6), total
+    unlink(outfile)
+
+
+def test_bam_coverage_BPM_ignoreForNormalization():
+    """
+    Bins on --ignoreForNormalization chromosomes are written out, but left out of the BPM sum.
+    testA.bam at --binSize 25: 4 binned counts on 3R, 2 on chr_cigar -> 1e6 / 4 = 250000.
+    """
+    _, outfile = tempfile.mkstemp(suffix=".bg")
+    args = f"-b {BAMFILE_A} -o {outfile} --binSize 25 --normalizeUsing BPM " \
+           "--ignoreForNormalization chr_cigar --outFileFormat bedgraph".split()
+    bam_cov.main(args)
+    with open(outfile, 'r') as _foo:
+        resp = _foo.readlines()
+    expected = ['3R\t0\t100\t0\n', '3R\t100\t200\t250000\n',
+                'chr_cigar\t0\t50\t250000\n', 'chr_cigar\t50\t200\t0\n']
+    assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
+    unlink(outfile)
+
+
+def test_bam_compare_BPM_subtract():
+    """
+    Per-sample BPM in bamCompare (--scaleFactorsMethod None).
+    At --binSize 25, ignoring chr_cigar: testA has 4 binned counts (sf 250000),
+    testB has 8 (sf 125000). With CPM these would be 500000 and 250000.
+
+                    0-50   50-100   100-150   150-200
+    testA counts     0       0        1         1
+    testB counts     0       1        1         2
+    subtract         0    -125000   125000      0
+    """
+    _, outfile = tempfile.mkstemp(suffix=".bg")
+    args = f"--bamfile1 {BAMFILE_A} --bamfile2 {BAMFILE_B} --operation subtract " \
+           f"--ignoreForNormalization chr_cigar --binSize 25 -o {outfile} -p 1 " \
+           "--outFileFormat bedgraph --scaleFactorsMethod None --normalizeUsing BPM".split()
+    bam_comp.main(args)
+    with open(outfile, 'r') as _foo:
+        resp = _foo.readlines()
+    expected = ['3R\t0\t50\t0\n', '3R\t50\t100\t-125000\n', '3R\t100\t150\t125000\n', '3R\t150\t200\t0\n']
+    assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
+    unlink(outfile)
+
+
 def test_bam_coverage_filter_blacklist():
     """
     Test --samFlagInclude --samFlagExclude --minMappingQuality and --blackListFileName
@@ -346,22 +422,22 @@ def test_bam_coverage_filter_blacklist():
 
         expected = [
             "3R\t0\t100\t0\n",
-            "3R\t100\t150\t1.75\n",
-            "3R\t150\t200\t5.84\n",
-            "3R\t200\t250\t6.04\n",
-            "3R\t250\t300\t3.7\n",
-            "3R\t300\t400\t2.53\n",
-            "3R\t400\t450\t4.28\n",
-            "3R\t450\t500\t4.48\n",
-            "3R\t500\t550\t2.14\n",
-            "3R\t550\t600\t2.92\n",
-            "3R\t600\t650\t5.45\n",
-            "3R\t650\t750\t3.89\n",
-            "3R\t750\t800\t2.73\n",
+            "3R\t100\t150\t1.75219\n",
+            "3R\t150\t200\t5.840634\n",
+            "3R\t200\t250\t6.035322\n",
+            "3R\t250\t300\t3.699069\n",
+            "3R\t300\t400\t2.530941\n",
+            "3R\t400\t450\t4.283132\n",
+            "3R\t450\t500\t4.47782\n",
+            "3R\t500\t550\t2.141566\n",
+            "3R\t550\t600\t2.920317\n",
+            "3R\t600\t650\t5.451259\n",
+            "3R\t650\t750\t3.893756\n",
+            "3R\t750\t800\t2.725629\n",
             "3R\t800\t900\t0\n",
-            "3R\t900\t950\t0.58\n",
-            "3R\t950\t1000\t1.36\n",
-            "3R\t1000\t1050\t0.78\n",
+            "3R\t900\t950\t0.584063\n",
+            "3R\t950\t1000\t1.362815\n",
+            "3R\t1000\t1050\t0.778751\n",
             "3R\t1050\t1500\t0\n"
         ]
 
@@ -528,23 +604,24 @@ def test_bam_compare_filter_blacklist():
             resp = _foo.readlines()
         expected = [
             "3R\t0\t100\t0\n",
-            "3R\t100\t150\t-0.13\n",
-            "3R\t150\t200\t-0.1\n",
-            "3R\t200\t250\t0.03\n",
-            "3R\t250\t300\t0.21\n",
-            "3R\t300\t350\t0.09\n",
-            "3R\t350\t400\t-0.1\n",
-            "3R\t400\t450\t-0.01\n",
-            "3R\t450\t500\t0.05\n",
-            "3R\t500\t550\t0.11\n",
-            "3R\t550\t600\t0.08\n",
-            "3R\t600\t700\t-0.01\n",
-            "3R\t700\t750\t-0.13\n",
-            "3R\t750\t800\t-0.18\n",
+            "3R\t100\t150\t-0.133927\n",
+            "3R\t150\t200\t-0.097087\n",
+            "3R\t200\t250\t0.03475\n",
+            "3R\t250\t300\t0.213105\n",
+            "3R\t300\t350\t0.090641\n",
+            "3R\t350\t400\t-0.102004\n",
+            "3R\t400\t450\t-0.00941\n",
+            "3R\t450\t500\t0.04945\n",
+            "3R\t500\t550\t0.106793\n",
+            "3R\t550\t600\t0.078406\n",
+            "3R\t600\t650\t-0.009582\n",
+            "3R\t650\t700\t-0.009332\n",
+            "3R\t700\t750\t-0.134863\n",
+            "3R\t750\t800\t-0.178906\n",
             "3R\t800\t900\t0\n",
-            "3R\t900\t950\t0.32\n",
-            "3R\t950\t1000\t0.16\n",
-            "3R\t1000\t1050\t-0.01\n",
+            "3R\t900\t950\t0.315776\n",
+            "3R\t950\t1000\t0.161945\n",
+            "3R\t1000\t1050\t-0.006837\n",
             "3R\t1050\t1500\t0\n"
         ]
         assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
@@ -623,12 +700,12 @@ def test_bam_compare_nocollapse():
         expected = [
             "3R\t0\t20\t0\n",
             "3R\t20\t40\t0\n",
-            "3R\t40\t60\t-0.58\n",
-            "3R\t60\t80\t-0.58\n",
-            "3R\t80\t100\t-0.58\n",
-            "3R\t100\t120\t0.42\n",
-            "3R\t120\t140\t0.42\n",
-            "3R\t140\t160\t0.26\n",
+            "3R\t40\t60\t-0.584962\n",
+            "3R\t60\t80\t-0.584962\n",
+            "3R\t80\t100\t-0.584962\n",
+            "3R\t100\t120\t0.415038\n",
+            "3R\t120\t140\t0.415038\n",
+            "3R\t140\t160\t0.263034\n",
             "3R\t160\t180\t0\n",
             "3R\t180\t200\t0\n",
         ]
