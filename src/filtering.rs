@@ -22,6 +22,15 @@ impl BlacklistIndex {
         }
         for v in chroms.values_mut() {
             v.sort_unstable_by_key(|&(s, _)| s);
+            // Merge overlapping regions: `contains` only checks the neighbours of a lookup.
+            let mut merged: Vec<(u32, u32)> = Vec::with_capacity(v.len());
+            for &(s, e) in v.iter() {
+                match merged.last_mut() {
+                    Some(last) if s <= last.1 => last.1 = last.1.max(e),
+                    _ => merged.push((s, e)),
+                }
+            }
+            *v = merged;
         }
         Self { chroms }
     }
