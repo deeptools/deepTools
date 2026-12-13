@@ -63,6 +63,19 @@ mod blacklist_index_tests {
     }
 
     #[test]
+    fn test_nested_regions() {
+        let regions = vec![
+            region("chr1", 100, 1000),
+            region("chr1", 200, 300),
+            region("chr1", 400, 500),
+        ];
+        let idx = BlacklistIndex::from_regions(&regions);
+        assert!(idx.contains("chr1", 350));
+        assert!(idx.contains("chr1", 700));
+        assert!(!idx.contains("chr1", 1001));
+    }
+
+    #[test]
     fn test_empty_index_never_contains() {
         let idx = BlacklistIndex::from_regions(&[]);
         assert!(!idx.contains("chr1", 1));
