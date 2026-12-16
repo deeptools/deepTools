@@ -101,7 +101,7 @@
                   right, respectively. Consequently, it is possible to
                   take strand into consideration for strand-specific
                   protocols. Note that only properly paired reads are considered.">
-            <validator type="regex" message="Give 2 or 4 integers separated by spaces">^\s*-?[0-9]+\s+-?[0-9]+(\s+-?[0-9]+\s+-?[0-9]+)?\s*$</validator>
+            <validator type="regex" message="Give 2 or 4 integers separated by spaces">\A *[+-]?[0-9]+ +[+-]?[0-9]+(?: +[+-]?[0-9]+ +[+-]?[0-9]+)? *\Z</validator>
         </param>
         <param argument="--ATACshift" type="boolean" label="Shift fragment ends as appropriate for ATAC-seq"/>
         <param argument="--keepTags" type="text" label="Auxiliary tags to keep on shifted reads" value="" optional="true" size="30"
@@ -148,8 +148,23 @@
             <param name="bamfile" value="paired_chr2L.bam" ftype="bam"/>
             <param name="minMappingQuality" value="10"/>
             <param name="BED" value="yes"/>
-            <param name="shift" value="1 -2 3 -4"/>
+            <param name="shift" value=" +1  -2 +3 -4 "/>
+            <assert_command>
+                <has_text text="--shift +1 -2 +3 -4"/>
+            </assert_command>
             <output name="outFile" file="alignmentSieve.bed" ftype="bed"/>
+        </test>
+        <test expect_failure="true">
+            <param name="bamfile" value="paired_chr2L.bam" ftype="bam"/>
+            <param name="shift" value="1&#9;-2"/>
+        </test>
+        <test expect_failure="true">
+            <param name="bamfile" value="paired_chr2L.bam" ftype="bam"/>
+            <param name="shift" value="1 -2&#10;"/>
+        </test>
+        <test expect_failure="true">
+            <param name="bamfile" value="paired_chr2L.bam" ftype="bam"/>
+            <param name="shift" value="1 -2 'invalid'"/>
         </test>
         <test expect_num_outputs="1">
             <param name="bamfile" value="paired_chr2L.bam" ftype="bam"/>
