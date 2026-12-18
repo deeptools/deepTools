@@ -377,7 +377,7 @@ def numberOfProcessors(string):
 
     if string == "max/2":  # default case
         # by default half of the available processors are used
-        numberOfProcessors = int(availProc * 0.5)
+        numberOfProcessors = max(1, availProc // 2)
     elif string == "max":
         # use all available processors
         numberOfProcessors = availProc
