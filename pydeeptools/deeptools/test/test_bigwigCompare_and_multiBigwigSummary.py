@@ -4,7 +4,6 @@ from os import unlink
 
 import numpy as np
 import numpy.testing as nt
-import pyBigWig
 import pytest
 
 import deeptools.bigwigCompare as bwComp
@@ -70,37 +69,43 @@ def test_bigwigCompare_skipZeroOverZero():
     bwComp.main(args)
     with open(outfile, 'r') as _foo:
         resp = _foo.readlines()
-    # The chr_cigar bin has a score of 2 in both tracks. Its log2 ratio is
-    # log2((2 + 1) / (2 + 3)) and skipped bins that follow must not drop it.
     expected = ['3R\t100\t200\t-1\n', 'chr_cigar\t0\t50\t-0.736966\n']
     assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
     unlink(outfile)
 
 
-@pytest.mark.parametrize(("operation", "expected"), [
-    ("subtract", "chr1\t50\t100\t2\nchr1\t150\t200\t4\n"),
-    ("add", "chr1\t50\t100\t0\nchr1\t150\t200\t0\n"),
-])
-def test_bigwigCompare_skipZeroOverZero_preserves_signed_values(tmp_path, operation, expected):
-    positive = tmp_path / "positive.bw"
-    negative = tmp_path / "negative.bw"
-    for path, value in ((positive, 1.0), (negative, -1.0)):
-        track = pyBigWig.open(str(path), "w")
-        try:
-            track.addHeader([("chr1", 200)])
-            track.addEntries(
-                ["chr1"] * 4, [0, 50, 100, 150],
-                ends=[50, 100, 150, 200], values=[0.0, value, 0.0, 2 * value],
-            )
-        finally:
-            track.close()
+def test_bigwigCompare_keeps_final_zero_difference(tmp_path):
+    # The input means at 100 bp are [1, 2] and [1, 2].
+    args = [
+        "-b1", ROOT + "testA.bw", "-b2", ROOT + "testB.bw",
+        "--operation", "subtract", "--binSize", "100", "--outFileFormat", "bedgraph",
+    ]
+    fixed = tmp_path / "fixed.bg"
+    bwComp.main(args + ["--fixedStep", "-o", str(fixed)])
+    assert fixed.read_text() == "3R\t0\t100\t0\n3R\t100\t200\t0\n"
 
-    output = tmp_path / "signed_comparison.bg"
-    bwComp.main([
-        "-b1", str(positive), "-b2", str(negative), "-o", str(output),
-        "--binSize", "50", "--operation", operation, "--skipZeroOverZero",
-        "--outFileFormat", "bedgraph",
-    ])
+    merged = tmp_path / "merged.bg"
+    bwComp.main(args + ["-o", str(merged)])
+    assert merged.read_text() == "3R\t0\t200\t0\n"
+
+
+@pytest.mark.parametrize(("operation", "expected"), [
+    ("subtract", "3R\t50\t100\t-2\n3R\t150\t200\t-2\n"),
+    ("add", "3R\t50\t100\t0\n3R\t150\t200\t0\n"),
+])
+def test_bigwigCompare_skipZeroOverZero_keeps_opposing_scores(tmp_path, operation, expected):
+    # Derive two signed tracks from the fixtures: A-B is [0, -1, 0, -1] and
+    # B-A is [0, 1, 0, 1] in 50 bp bins. Only the all-zero bins may be skipped.
+    signed = {}
+    for name, b1, b2 in (("a_minus_b", BIGWIG_A, BIGWIG_B), ("b_minus_a", BIGWIG_B, BIGWIG_A)):
+        signed[name] = tmp_path / f"{name}.bw"
+        bwComp.main(["-b1", b1, "-b2", b2, "--operation", "subtract",
+                     "--binSize", "50", "-o", str(signed[name])])
+
+    output = tmp_path / "out.bg"
+    bwComp.main(["-b1", str(signed["a_minus_b"]), "-b2", str(signed["b_minus_a"]),
+                 "--operation", operation, "--binSize", "50", "--skipZeroOverZero",
+                 "--outFileFormat", "bedgraph", "-o", str(output)])
     assert output.read_text() == expected
 
 

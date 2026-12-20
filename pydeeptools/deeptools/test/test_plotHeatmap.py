@@ -1,11 +1,14 @@
+import gzip
 import os
 import tempfile
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 from matplotlib.testing.compare import compare_images
 
 import deeptools.plotHeatmap
+from deeptools.heatmapper import computeSilhouetteScore
 
 TEST_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_data")
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_plotHeatmap")
@@ -113,6 +116,29 @@ def test_plotHeatmap_ggplot():
     finally:
         cleanup(plotfile)
 
+
+def test_plotHeatmap_clustering_preserves_missing_signal(tmp_path):
+    matrix = os.path.join(TEST_DATA, "computeMatrixOperations.mat.gz")
+    saved = tmp_path / "clustered.gz"
+    deeptools.plotHeatmap.main([
+        "-m", matrix, "-out", str(tmp_path / "heatmap.png"), "--hclust", "2",
+        "--outFileNameMatrix", str(saved),
+    ])
+
+    def read_rows(path):
+        with gzip.open(path, "rt") as handle:
+            next(handle)
+            rows = (line.rstrip("\n").split("\t") for line in handle)
+            return {tuple(row[:4]): np.array(row[6:], dtype=float) for row in rows}
+
+    original = read_rows(matrix)
+    clustered = read_rows(saved)
+    assert any(np.isnan(row).any() for row in original.values())
+    assert clustered.keys() == original.keys()
+    for region, values in original.items():
+        np.testing.assert_array_equal(clustered[region], values)
+
+
 def _run_silhouette(method):
     """Run plotHeatmap with clustering + --silhouette and return the sorted-regions BED header."""
     _fd, bedfile = tempfile.mkstemp(suffix=".bed")
@@ -164,3 +190,15 @@ def test_plotHeatmap_colors_invalid():
             deeptools.plotHeatmap.main(args)
     finally:
         cleanup(plotfile)
+
+
+@pytest.mark.parametrize("values, labels, expected", [
+    ([1, 2, 10], [0, 0, 1], [8 / 9, 7 / 8, 0]),  # singleton has the highest label
+    ([10, 1, 2], [0, 1, 1], [0, 8 / 9, 7 / 8]),  # singleton has a lower label
+])
+def test_silhouette_two_row_cluster_and_singleton(values, labels, expected):
+    x = np.array(values, dtype=float)
+    d = np.abs(x[:, None] - x[None, :])
+    np.fill_diagonal(d, np.nan)
+    scores = [computeSilhouetteScore(d, i, np.array(labels)) for i in range(3)]
+    assert scores == pytest.approx(expected)
