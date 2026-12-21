@@ -190,3 +190,24 @@ class TestComputeMatrixOperations:
         expectedh = '10ea07d1aa58f44625abe2142ef76094'
         assert f'{h}' == f'{expectedh}'
         os.remove(oname)
+
+    def testsortOmittedGroup(self):
+        """
+        computeMatrixOperations sort with a region file lacking the first group
+        """
+        _, merged = tempfile.mkstemp(suffix=".mat.gz")
+        cmo.main(f"rbind -m {self.rbindMatrix1} {self.rbindMatrix2} -o {merged}".split())
+        _, bed = tempfile.mkstemp(suffix=".bed")
+        with open(bed, "w") as fh:
+            fh.write("chr1\t5\t6\tgene5\t.\t.\nchr1\t4\t5\tgene4\t.\t.\n#othergenes\n")
+        _, oname = tempfile.mkstemp(suffix=".mat.gz")
+        cmo.main(f"sort -m {merged} -o {oname} -R {bed}".split())
+        with gzip.open(oname, "rt") as f:
+            d = json.loads(f.readline()[1:])
+            rows = [line.split("\t") for line in f]
+        assert d["group_labels"] == ["othergenes"]
+        assert d["group_boundaries"] == [0, 2]
+        assert [r[3] for r in rows] == ["gene5", "gene4"]
+        assert [float(x) for r in rows for x in r[6:]] == [2.0] * 8
+        for fname in (merged, bed, oname):
+            os.remove(fname)
