@@ -4,6 +4,7 @@ from os import unlink
 
 import numpy as np
 import numpy.testing as nt
+import pytest
 
 import deeptools.bigwigCompare as bwComp
 import deeptools.multiBigwigSummary as bwCorr
@@ -86,6 +87,26 @@ def test_bigwigCompare_keeps_final_zero_difference(tmp_path):
     merged = tmp_path / "merged.bg"
     bwComp.main(args + ["-o", str(merged)])
     assert merged.read_text() == "3R\t0\t200\t0\n"
+
+
+@pytest.mark.parametrize(("operation", "expected"), [
+    ("subtract", "3R\t50\t100\t-2\n3R\t150\t200\t-2\n"),
+    ("add", "3R\t50\t100\t0\n3R\t150\t200\t0\n"),
+])
+def test_bigwigCompare_skipZeroOverZero_keeps_opposing_scores(tmp_path, operation, expected):
+    # Derive two signed tracks from the fixtures: A-B is [0, -1, 0, -1] and
+    # B-A is [0, 1, 0, 1] in 50 bp bins. Only the all-zero bins may be skipped.
+    signed = {}
+    for name, b1, b2 in (("a_minus_b", BIGWIG_A, BIGWIG_B), ("b_minus_a", BIGWIG_B, BIGWIG_A)):
+        signed[name] = tmp_path / f"{name}.bw"
+        bwComp.main(["-b1", b1, "-b2", b2, "--operation", "subtract",
+                     "--binSize", "50", "-o", str(signed[name])])
+
+    output = tmp_path / "out.bg"
+    bwComp.main(["-b1", str(signed["a_minus_b"]), "-b2", str(signed["b_minus_a"]),
+                 "--operation", operation, "--binSize", "50", "--skipZeroOverZero",
+                 "--outFileFormat", "bedgraph", "-o", str(output)])
+    assert output.read_text() == expected
 
 
 def test_multiBigwigSummary():
