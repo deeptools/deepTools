@@ -563,6 +563,8 @@ def test_multiBamSummary_metagene_overlapping_exons(tmp_path):
     pytest.param([(10, 50)], 1, id="one_exon"),
     pytest.param([(10, 30), (40, 50)], 1, id="two_exons"),
     pytest.param([(10, 15), (20, 30), (40, 50)], 1, id="three_exons"),
+    # The read skips 30-40 (10N), so it is fetched for 32-38 without covering it.
+    pytest.param([(32, 38), (40, 50)], 1, id="first_exon_in_read_gap"),
     pytest.param([(100, 120), (140, 150)], 0, id="no_read"),
 ])
 def test_multiBamSummary_metagene_spliced_read(tmp_path, exons, expected, extra):
