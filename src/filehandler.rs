@@ -341,8 +341,16 @@ pub fn read_gtffile(
                 let txnentry = txn_hash
                     .get_mut(&txnid)
                     .expect("Transcript id vanished from txn_hash map between check and get");
-                txnentry.sort_by(|a, b| a.0.cmp(&b.0));
-                txnentry.iter().map(|(s, e)| (*s, *e)).unzip()
+                txnentry.sort_unstable();
+                // Exons of one id can overlap when grouping by gene_id so merge them into disjoint intervals for downstream code.
+                let mut merged: Vec<(u32, u32)> = Vec::with_capacity(txnentry.len());
+                for &(s, e) in txnentry.iter() {
+                    match merged.last_mut() {
+                        Some(last) if s <= last.1 => last.1 = last.1.max(e),
+                        _ => merged.push((s, e)),
+                    }
+                }
+                merged.into_iter().unzip()
             } else {
                 // No exons, fall back to transcript-level coordinates.
                 let (s, e) = txn_transcript
