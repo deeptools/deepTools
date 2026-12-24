@@ -99,3 +99,17 @@ def test_get_outlier_indices_uses_deviations_from_median():
     shifted = base + 500.0
     assert list(Correlation.get_outlier_indices(shifted)) == list(outliers)
 
+
+def test_skip_zeros_keeps_rows_that_sum_to_zero(tmp_path):
+    # log2 ratio bigWigs have negative scores, so a row can sum to zero
+    # without being all zeros.
+    matrix = np.array([[-1.0, 1.0],
+                       [0.0, 0.0],
+                       [2.0, -2.0],
+                       [3.0, 1.0]])
+    npz = tmp_path / "matrix.npz"
+    np.savez_compressed(npz, matrix=matrix, labels=["a", "b"])
+
+    c = Correlation(str(npz), skip_zeros=True)
+
+    np.testing.assert_array_equal(c.matrix, [[-1.0, 1.0], [2.0, -2.0], [3.0, 1.0]])
