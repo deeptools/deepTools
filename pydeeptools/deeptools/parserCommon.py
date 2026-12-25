@@ -422,8 +422,12 @@ def writableFile(string):
     Simple function that tests if a given path is writable
     """
     try:
-        open(string, 'w').close()
-        os.remove(string)
+        try:
+            open(string, 'x').close()
+        except FileExistsError:
+            open(string, 'a').close()
+        else:
+            os.remove(string)
     except Exception:
         msg = f"{string} file can't be opened for writing"
         raise argparse.ArgumentTypeError(msg)
