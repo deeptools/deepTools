@@ -64,6 +64,17 @@ def test_bam_coverage_extend():
         unlink(outfile)
 
 
+def test_bam_coverage_centerReads_without_extendReads(tmp_path):
+    # Without a fragment length there is nothing to center, coverage should be as usual.
+    outputs = []
+    for extra in ([], ["--centerReads"]):
+        outfile = tmp_path / "out.bg"
+        bam_cov.main(["-b", BAMFILE_A, "-o", str(outfile), "--outFileFormat", "bedgraph", *extra])
+        outputs.append(outfile.read_text())
+    assert outputs[0]
+    assert outputs[0] == outputs[1]
+
+
 def test_bam_coverage_extend_and_normalizeUsingRPGC():
     _, outfile = tempfile.mkstemp(suffix=".bg")
     #for fname in [BAMFILE_B, CRAMFILE_B]:

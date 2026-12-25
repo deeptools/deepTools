@@ -121,7 +121,8 @@ impl Alignmentfilters {
         let _center = centerreads.unwrap_or(false);
 
         // Set the manipulate bool for a quick escape in case manipulation is not needed.
-        if _offset != (0, 0) || _mnase || _extend || _center {
+        // Centering needs a fragment, so without extendreads it does nothing.
+        if _offset != (0, 0) || _mnase || _extend {
             manipulate = true;
         }
 
