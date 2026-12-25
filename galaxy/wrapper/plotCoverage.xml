@@ -53,6 +53,9 @@
                     --plotTitle '$advancedOpt.plotTitle'
                 #end if
                 $advancedOpt.ggplot
+                #if str($advancedOpt.colors).strip() != "":
+                    --colors #echo ' '.join( ["'%s'" % $color for $color in $advancedOpt.colors.split()] )#
+                #end if
                 @ADVANCED_OPTS_READ_PROCESSING@
                 @PLOTWIDTHHEIGHT@
                 @blacklist@
@@ -91,6 +94,12 @@
             <expand macro="plotTitle" />
             <expand macro="blacklist" />
             <expand macro="ggplot" />
+            <param argument="--colors" type="text" value="" optional="true"
+                label="List of colors for the plotted lines"
+                help="One color per sample; recycled if fewer are given. Color names and html hex strings (e.g. #eeff22) are accepted, separated by spaces. (--colors red blue green)">
+                <validator type="expression"
+                    message="Only letters, digits, '#' and spaces are allowed.">all(c in ' #abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' for c in value)</validator>
+            </param>
         </expand>
         <expand macro="input_image_file_format" />
         <expand macro="outRawCounts" />

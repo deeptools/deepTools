@@ -163,7 +163,7 @@
                 help="One color per group (or per sample with --perGroup); recycled if fewer are given.
                 Color names and html hex strings (e.g. #eeff22) are accepted, separated by spaces. (--colors red blue green)">
                 <validator type="expression"
-                    message="Only numbers, digits, '#' and spaces are allowed.">all(c in ' #abcdefghijklmnopqrstuvwxyz0123456789' for c in value)</validator>
+                    message="Only letters, digits, '#' and spaces are allowed.">all(c in ' #abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' for c in value)</validator>
             </param>
             <expand macro="zMin_zMax" />
             <param argument="--xAxisLabel" type="text" value="distance from TSS (bp)"

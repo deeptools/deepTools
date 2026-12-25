@@ -105,6 +105,14 @@ def required_args():
                           help='Use ggplot theme for figures',
                           action='store_true')
 
+    optional.add_argument('--colors',
+                          help='Colors for the plotted lines. One color per sample; '
+                               'recycled if fewer are given. Accepts named matplotlib '
+                               'colors (e.g. red, blue) and hex values (e.g. #ff0000). '
+                               'Example: --colors red blue green',
+                          type=parserCommon.check_color,
+                          nargs='+')
+
     optional.add_argument('--skipZeros',
                           help='By setting this option, genomic regions '
                           'that have zero or nan values in _all_ samples '
@@ -265,8 +273,9 @@ def main(args=None):
             frac_reads_per_coverage = np.bincount(col.astype(int)).astype(float) / num_reads_per_bin.shape[0]
             csum = np.bincount(col.astype(int))[::-1].cumsum()
             csum_frac = csum.astype(float)[::-1] / csum.max()
-            axs[0].plot(frac_reads_per_coverage, label=f"{args.labels[idx]}, mean={sample_mean[idx]:.1f}")
-            axs[1].plot(csum_frac, label=args.labels[idx])
+            color = args.colors[idx % len(args.colors)] if args.colors else None
+            axs[0].plot(frac_reads_per_coverage, label=f"{args.labels[idx]}, mean={sample_mean[idx]:.1f}", color=color)
+            axs[1].plot(csum_frac, label=args.labels[idx], color=color)
             # find the indexes (i.e. the x values) for which the cumulative distribution 'fraction of bases
             # sampled >= coverage' where fraction of bases sampled = 50%: `np.flatnonzero(csum_frac>0.5)`
             # then find the fraction of bases sampled that that have the largest x
