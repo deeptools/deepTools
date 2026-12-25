@@ -408,6 +408,15 @@ mod extendreads_tests {
     }
 
     #[test]
+    fn test_fetch_padding_with_huge_lengths() {
+        let mut af = extend_filters(Some(150));
+        assert_eq!(af.fetch_padding(), 600);
+        af.maxfraglen = u32::MAX;
+        assert_eq!(af.fetch_padding(), u32::MAX);
+        assert_eq!(extend_filters(Some(1 << 30)).fetch_padding(), u32::MAX);
+    }
+
+    #[test]
     fn test_mates_too_far_apart_extend_like_single_end_reads() {
         let (fwd, rev) = proper_pair(1000, 601);
         let given = extend_filters(Some(150));

@@ -389,7 +389,7 @@ impl Alignmentfilters {
     pub fn fetch_padding(&self) -> u32 {
         if self.extendreads {
             self.max_paired_fragment_length()
-                .max(self.extendreadslen as i64) as u32
+                .clamp(self.extendreadslen as i64, u32::MAX as i64) as u32
         } else {
             1
         }

@@ -621,3 +621,15 @@ def test_multiBamSummary_extendReads_same_counts_in_bins_and_bed(tmp_path, extra
     assert matrices[0].shape == (100, 2)
     assert matrices[0].sum() > 0
     nt.assert_array_equal(matrices[0], matrices[1])
+
+
+def test_multiBamSummary_extendReads_counts_at_region_edges(tmp_path):
+    # Reads outside of --region can reach into it once they are extended.
+    def count(region):
+        outfile = tmp_path / "out.npz"
+        mbs.main(["bins", "--binSize", "100", "--region", region, "-b", PAIRED_BAM, PAIRED_BAM,
+                  "-o", str(outfile), "--extendReads", "150"])
+        return np.load(outfile)['matrix']
+    whole = count("chr2L:0:10000")
+    parts = [count(f"chr2L:{start}:{start + 1000}") for start in range(0, 10000, 1000)]
+    nt.assert_array_equal(np.concatenate(parts), whole)
