@@ -354,3 +354,69 @@ mod fraglen_filter_tests {
         assert!(af.filter_record(&read(99, 250), "chr1"));
     }
 }
+
+mod extendreads_tests {
+    use super::*;
+    use rust_htslib::bam::record::{Cigar, CigarString, Record};
+
+    fn extend_filters(extendreadslen: Option<u32>) -> Alignmentfilters {
+        Alignmentfilters::new(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(true), // extendReads
+            extendreadslen,
+            None,
+        )
+    }
+
+    // The two mates (50 bp each) of a proper pair spanning [start, start + fraglen).
+    fn proper_pair(start: i64, fraglen: i64) -> (Record, Record) {
+        let mate = |flags: u16, pos: i64, mpos: i64, insert_size: i64| {
+            let mut rec = Record::new();
+            rec.set(
+                b"frag",
+                Some(&CigarString(vec![Cigar::Match(50)])),
+                &[b'A'; 50],
+                &[30u8; 50],
+            );
+            rec.set_tid(0);
+            rec.set_pos(pos);
+            rec.set_flags(flags);
+            rec.set_mtid(0);
+            rec.set_mpos(mpos);
+            rec.set_insert_size(insert_size);
+            rec
+        };
+        let end = start + fraglen - 50;
+        (mate(99, start, end, fraglen), mate(147, end, start, -fraglen))
+    }
+
+    #[test]
+    fn test_mates_extend_to_their_fragment() {
+        // 600 bp is exactly 4x the fragment length of 150
+        let af = extend_filters(Some(150));
+        let (fwd, rev) = proper_pair(1000, 600);
+        assert_eq!(af.manipulate_record(&fwd), Some((1000..1600).collect()));
+        assert_eq!(af.manipulate_record(&rev), Some((1000..1600).collect()));
+    }
+
+    #[test]
+    fn test_mates_too_far_apart_extend_like_single_end_reads() {
+        let (fwd, rev) = proper_pair(1000, 601);
+        let given = extend_filters(Some(150));
+        // The fragment length estimated from the data, see set_extendreadslen
+        let mut estimated = extend_filters(None);
+        estimated.extendreadslen = 150;
+        for af in [given, estimated] {
+            assert_eq!(af.manipulate_record(&fwd), Some((1000..1150).collect()));
+            assert_eq!(af.manipulate_record(&rev), Some((1451..1601).collect()));
+        }
+    }
+}

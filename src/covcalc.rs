@@ -273,7 +273,7 @@ pub fn bam_pileup<'a>(
             );
         }
         if gene_mode && filters.manipulate {
-            let pad = filters.extendreadslen.max(1);
+            let pad = filters.fetch_padding();
             let fetch_start = region.1.saturating_sub(pad);
             let fetch_end = region.2 + pad;
             bam.fetch((region.0.as_str(), fetch_start, fetch_end))
@@ -342,7 +342,7 @@ pub fn bam_pileup<'a>(
                         .collect();
                     exons.sort_unstable();
                     let pad = if filters.manipulate {
-                        filters.extendreadslen.max(1)
+                        filters.fetch_padding()
                     } else {
                         0
                     };
