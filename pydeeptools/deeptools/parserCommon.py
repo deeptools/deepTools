@@ -425,7 +425,7 @@ def writableFile(string):
         try:
             open(string, 'x').close()
         except FileExistsError:
-            open(string, 'a').close()
+            os.close(os.open(string, os.O_WRONLY | os.O_APPEND))
         else:
             os.remove(string)
     except Exception:
