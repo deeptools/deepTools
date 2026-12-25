@@ -16,6 +16,7 @@ BED = ROOT + "test.bed"
 BED2 = ROOT + "test2.bed"
 BED12 = ROOT + "bed12.bed"
 
+PAIRED_BAM = os.path.dirname(os.path.abspath(__file__)) + "/test_data/paired_chr2L.bam"
 BAMA = ROOT + "testA"
 BAMB = ROOT + "testB"
 BLACKLIST = ROOT + "blacklist.bed"
@@ -605,3 +606,30 @@ def test_multiBamSummary_centerReads_without_extendReads(tmp_path, mode):
         matrices.append(np.load(outfile)['matrix'])
     assert matrices[0].sum() > 0
     nt.assert_array_equal(matrices[0], matrices[1])
+
+
+@pytest.mark.parametrize("extra", [[], ["--centerReads"]])
+def test_multiBamSummary_extendReads_same_counts_in_bins_and_bed(tmp_path, extra):
+    # A fragment can cover a region that neither of its mates is close to.
+    bed = tmp_path / "bins.bed"
+    bed.write_text("".join(f"chr2L\t{start}\t{start + 100}\n" for start in range(0, 10000, 100)))
+    matrices = []
+    for mode in (["bins", "--binSize", "100", "--region", "chr2L:0:10000"], ["BED-file", "--BED", str(bed)]):
+        outfile = tmp_path / "out.npz"
+        mbs.main([*mode, "-b", PAIRED_BAM, PAIRED_BAM, "-o", str(outfile), "--extendReads", "150", *extra])
+        matrices.append(np.load(outfile)['matrix'])
+    assert matrices[0].shape == (100, 2)
+    assert matrices[0].sum() > 0
+    nt.assert_array_equal(matrices[0], matrices[1])
+
+
+def test_multiBamSummary_extendReads_counts_at_region_edges(tmp_path):
+    # Reads outside of --region can reach into it once they are extended.
+    def count(region):
+        outfile = tmp_path / "out.npz"
+        mbs.main(["bins", "--binSize", "100", "--region", region, "-b", PAIRED_BAM, PAIRED_BAM,
+                  "-o", str(outfile), "--extendReads", "150"])
+        return np.load(outfile)['matrix']
+    whole = count("chr2L:0:10000")
+    parts = [count(f"chr2L:{start}:{start + 1000}") for start in range(0, 10000, 1000)]
+    nt.assert_array_equal(np.concatenate(parts), whole)

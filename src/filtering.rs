@@ -374,6 +374,27 @@ impl Alignmentfilters {
         return None;
     }
 
+    /// Mates further apart than this are extended like single-end reads.
+    fn max_paired_fragment_length(&self) -> i64 {
+        if self.maxfraglen > 0 {
+            self.maxfraglen as i64
+        } else if self.extendreadslen > 0 {
+            4 * self.extendreadslen as i64
+        } else {
+            1000
+        }
+    }
+
+    /// How far a read can lie from a region that it covers once it is extended.
+    pub fn fetch_padding(&self) -> u32 {
+        if self.extendreads {
+            self.max_paired_fragment_length()
+                .clamp(self.extendreadslen as i64, u32::MAX as i64) as u32
+        } else {
+            1
+        }
+    }
+
     fn is_proper_pair_precise(&self, rec: &Record, max_paired_fragment_length: i64) -> bool {
         if !rec.is_proper_pair() {
             return false;
@@ -402,18 +423,8 @@ impl Alignmentfilters {
 
         if self.extendreads {
             let query_len: i64 = rec.seq_len_from_cigar(false) as i64;
-            let max_paired_fragment_length: i64 = if self.maxfraglen > 0 {
-                self.maxfraglen as i64
-            } else {
-                4 * self.extendreadslen as i64
-            };
-            let max_paired_fragment_length = if max_paired_fragment_length <= 0 {
-                1000
-            } else {
-                max_paired_fragment_length
-            };
 
-            if self.is_proper_pair_precise(rec, max_paired_fragment_length) {
+            if self.is_proper_pair_precise(rec, self.max_paired_fragment_length()) {
                 if rec.is_reverse() {
                     let foo = (rec.mpos(), rec.reference_start());
                     if foo.0 < foo.1 {
@@ -460,7 +471,7 @@ impl Alignmentfilters {
 
     pub fn rec_extension(&self, rec: &Record) -> Vec<u32> {
         let read_len: i64 = rec.seq_len_from_cigar(false) as i64;
-        let is_pe = rec.is_proper_pair();
+        let is_pe = self.is_proper_pair_precise(rec, self.max_paired_fragment_length());
 
         if !self.extendreads_auto && (self.extendreadslen as i64) <= read_len {
             let mut blockvec: Vec<u32> = Vec::new();
