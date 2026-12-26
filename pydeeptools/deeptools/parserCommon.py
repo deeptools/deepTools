@@ -394,6 +394,10 @@ def numberOfProcessors(string):
                                              "available processors in your "
                                              f"computer is {availProc}.")
 
+        if numberOfProcessors < 1:
+            raise argparse.ArgumentTypeError(
+                f"the number of processors must be at least 1, got {string}")
+
         numberOfProcessors = min(numberOfProcessors, availProc)
 
     return numberOfProcessors
