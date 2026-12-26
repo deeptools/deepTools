@@ -27,12 +27,14 @@ def getCoverageFromBigwig(bigwigHandle, chrom, start, end, tileSize,
         return []
     if missingDataAsZero is True:
         coverage[np.isnan(coverage)] = 0
-    # ignore "Mean of empty slice"/ all-NaN RuntimeWarning
-    with np.errstate(all='ignore'):
-        cov = np.array(
-            [np.mean(coverage[x:x + tileSize])
-             for x in range(0, len(coverage), tileSize)])
-    return cov
+    cov = []
+    for x in range(0, len(coverage), tileSize):
+        tile = coverage[x:x + tileSize]
+        # Only average the bases that have a score. A bin without any
+        # covered base stays NaN, so it is skipped when writing the output.
+        tile = tile[~np.isnan(tile)]
+        cov.append(np.mean(tile) if len(tile) else np.nan)
+    return np.array(cov)
 
 
 def writeBedGraph_wrapper(args):

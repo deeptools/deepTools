@@ -4,6 +4,7 @@ from os import unlink
 
 import numpy as np
 import numpy.testing as nt
+import pyBigWig
 import pytest
 
 import deeptools.bigwigCompare as bwComp
@@ -61,6 +62,24 @@ def test_bigwigCompare_skipnas():
     expected = ['3R\t100\t150\t2\n', '3R\t150\t200\t3\n']
     assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
     unlink(outfile)
+
+
+def test_bigwigCompare_skipnas_partially_covered_bins(tmp_path):
+    # Single base scores, as in methylation data: no bin is fully covered.
+    sparse = str(tmp_path / "sparse.bw")
+    with pyBigWig.open(sparse, "w") as bw:
+        bw.addHeader([("chr1", 200)])
+        bw.addEntries(["chr1"] * 3, [10, 30, 120], ends=[11, 31, 121], values=[0.5, 1.0, 0.25])
+
+    args = ["-b1", sparse, "-b2", sparse, "--operation", "mean", "--binSize", "50", "--skipNAs"]
+    bedgraph = tmp_path / "out.bg"
+    bwComp.main(args + ["--outFileFormat", "bedgraph", "-o", str(bedgraph)])
+    assert bedgraph.read_text() == "chr1\t0\t50\t0.75\nchr1\t100\t150\t0.25\n"
+
+    bigwig = str(tmp_path / "out.bw")
+    bwComp.main(args + ["-o", bigwig])
+    with pyBigWig.open(bigwig) as bw:
+        assert bw.intervals("chr1") == ((0, 50, 0.75), (100, 150, 0.25))
 
 
 def test_bigwigCompare_skipZeroOverZero():
