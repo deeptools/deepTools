@@ -22,7 +22,7 @@ impl BlacklistIndex {
         }
         for v in chroms.values_mut() {
             v.sort_unstable_by_key(|&(s, _)| s);
-            // Merge overlapping regions: `contains` only checks the neighbours of a lookup.
+            // Merge overlapping regions: `contains` and `overlaps` rely on a sorted, non-overlapping list.
             let mut merged: Vec<(u32, u32)> = Vec::with_capacity(v.len());
             for &(s, e) in v.iter() {
                 match merged.last_mut() {
@@ -35,47 +35,25 @@ impl BlacklistIndex {
         Self { chroms }
     }
 
+    /// True if `pos` lies in a blacklisted region (half-open [start, end), as in BED).
     pub fn contains(&self, chrom: &str, pos: u32) -> bool {
-        let list = match self.chroms.get(chrom) {
-            Some(l) => l,
-            None => return false,
+        let Some(list) = self.chroms.get(chrom) else {
+            return false;
         };
-        match list.binary_search_by_key(&pos, |&(s, _)| s) {
-            Ok(ix) => list[ix].1 >= pos,
-            Err(ix) => {
-                if ix > 0 && list[ix - 1].0 <= pos && list[ix - 1].1 >= pos {
-                    return true;
-                }
-                if ix < list.len() && list[ix].0 <= pos && list[ix].1 >= pos {
-                    return true;
-                }
-                false
-            }
-        }
+        // Sorted and merged: only the last region starting at or before `pos` can contain it.
+        let ix = list.partition_point(|&(s, _)| s <= pos);
+        ix > 0 && list[ix - 1].1 > pos
     }
 
-    // pub fn overlaps(&self, chrom: &str, start: u32, end: u32) -> bool {
-    //     // Returns true if any position in [start, end) falls within a blacklisted region.
-    //     let list = match self.chroms.get(chrom) {
-    //         Some(l) => l,
-    //         None => return false,
-    //     };
-    //     // Find the first blacklist entry with start >= start (or the one just before it)
-    //     match list.binary_search_by_key(&start, |&(s, _)| s) {
-    //         Ok(ix) => list[ix].1 > start,
-    //         Err(ix) => {
-    //             // Check the entry just before ix (its start < `start`), see if it extends past `start`
-    //             if ix > 0 && list[ix - 1].1 > start {
-    //                 return true;
-    //             }
-    //             // Check entries starting from ix onward, as long as their start < end
-    //             if ix < list.len() && list[ix].0 < end {
-    //                 return true;
-    //             }
-    //             false
-    //         }
-    //     }
-    // }
+    /// True if [start, end) overlaps any blacklisted region (half-open, as in BED).
+    pub fn overlaps(&self, chrom: &str, start: u32, end: u32) -> bool {
+        let Some(list) = self.chroms.get(chrom) else {
+            return false;
+        };
+        // Sorted and merged: the last region starting before `end` has the largest end among them.
+        let ix = list.partition_point(|&(s, _)| s < end);
+        ix > 0 && list[ix - 1].1 > start
+    }
 }
 
 #[derive(Clone)]
@@ -511,18 +489,11 @@ impl Alignmentfilters {
     }
 
     pub fn rec_in_blacklist(&self, rec: &Record, chrom: &str) -> bool {
-        let pos = rec.pos() as u32;
-        let idx = self
-            .blacklist_index
+        let start = rec.pos() as u32;
+        let end = start + rec.seq_len_from_cigar(false) as u32; // exclusive
+        self.blacklist_index
             .as_ref()
-            .expect("rec_in_blacklist called but no blacklist_index was set");
-        if idx.contains(chrom, pos) {
-            return true;
-        }
-        let end = rec.seq_len_from_cigar(false) as u32 + pos;
-        if idx.contains(chrom, end) {
-            return true;
-        }
-        false
+            .expect("rec_in_blacklist called but no blacklist_index was set")
+            .overlaps(chrom, start, end)
     }
 }

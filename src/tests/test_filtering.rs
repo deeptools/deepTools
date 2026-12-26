@@ -28,7 +28,17 @@ mod blacklist_index_tests {
         let regions = vec![region("chr1", 100, 200)];
         let idx = BlacklistIndex::from_regions(&regions);
         assert!(idx.contains("chr1", 100));
-        assert!(idx.contains("chr1", 200));
+        assert!(idx.contains("chr1", 199));
+        assert!(!idx.contains("chr1", 200)); // BED end is exclusive
+    }
+
+    #[test]
+    fn test_overlaps_half_open() {
+        let idx = BlacklistIndex::from_regions(&[region("chr1", 100, 200)]);
+        assert!(!idx.overlaps("chr1", 50, 100)); // adjacent, no overlap
+        assert!(idx.overlaps("chr1", 50, 101));
+        assert!(idx.overlaps("chr1", 90, 300)); // read spans the whole region
+        assert!(!idx.overlaps("chr1", 200, 250));
     }
 
     #[test]
