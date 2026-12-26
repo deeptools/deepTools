@@ -180,7 +180,7 @@ def toString(s):
     if isinstance(s, str):
         return s
     if isinstance(s, bytes):
-        return s.decode('ascii')
+        return s.decode('utf-8')
     if isinstance(s, list):
         return [toString(x) for x in s]
     return s
@@ -193,7 +193,7 @@ def toBytes(s):
     if isinstance(s, bytes):
         return s
     if isinstance(s, str):
-        return bytes(s, 'ascii')
+        return s.encode('utf-8')
     if isinstance(s, list):
         return [toBytes(x) for x in s]
     return s
