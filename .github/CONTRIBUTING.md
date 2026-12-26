@@ -51,3 +51,8 @@ guaranteed to be checked.
 release PRs — don't hand-edit those sections; anything above `## 4.0.0` gets
 inserted automatically. Entries `## 4.0.0` and below are the pre-release-please
 historical record and stay frozen.
+
+## AI contributions
+
+We don't mind AI contributions, though be aware that a human will look at the PR / changes, so be patient if there is some delay before we get back to you. The PR will stay in your name, and you (as a person) are responsible for your contribution.
+Please keep PRs focused, and avoid 'slop grenades'.
