@@ -377,7 +377,7 @@ def numberOfProcessors(string):
 
     if string == "max/2":  # default case
         # by default half of the available processors are used
-        numberOfProcessors = int(availProc * 0.5)
+        numberOfProcessors = max(1, availProc // 2)
     elif string == "max":
         # use all available processors
         numberOfProcessors = availProc
@@ -393,6 +393,10 @@ def numberOfProcessors(string):
                                              f"Error message: {e}\nThe number of "
                                              "available processors in your "
                                              f"computer is {availProc}.")
+
+        if numberOfProcessors < 1:
+            raise argparse.ArgumentTypeError(
+                f"the number of processors must be at least 1, got {string}")
 
         numberOfProcessors = min(numberOfProcessors, availProc)
 
