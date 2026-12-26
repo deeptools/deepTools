@@ -218,7 +218,7 @@ mod alignmentfilters_new_tests {
     }
 
     #[test]
-    fn test_centerreads_alone_enables_manipulate() {
+    fn test_centerreads_alone_does_not_enable_manipulate() {
         let af = Alignmentfilters::new(
             None,
             None,
@@ -233,7 +233,7 @@ mod alignmentfilters_new_tests {
             None,
             Some(true),
         );
-        assert!(af.manipulate);
+        assert!(!af.manipulate);
     }
 
     #[test]

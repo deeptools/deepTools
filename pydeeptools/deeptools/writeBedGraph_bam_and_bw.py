@@ -95,7 +95,7 @@ def writeBedGraph_worker(
                                  "files. Remove this chromosome from the bigwig file "
                                  "to continue")
 
-            if skipZeroOverZero and np.sum(tileCoverage) == 0:
+            if skipZeroOverZero and all(score == 0 for score in tileCoverage):
                 if previousValue is not None and not np.isnan(previousValue):
                     _file.write(toBytes(f"{chrom}\t{writeStart}\t{writeEnd}\t{previousValue:g}\n"))
                 previousValue = None

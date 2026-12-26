@@ -1,7 +1,7 @@
 use crate::filtering::Alignmentfilters;
 use core::panic;
 use rust_htslib::bam::ext::BamRecordExtensions;
-use rust_htslib::bam::{IndexedReader, Read};
+use rust_htslib::bam::{IndexedReader, Read, Record};
 use std::cmp::{max, min};
 use std::collections::HashMap;
 use std::fmt;
@@ -316,18 +316,9 @@ pub fn bam_pileup<'a>(
                                 }
                             }
                         }
-                        if filters.manipulate {
-                            let manipulated_blockpos = filters.manipulate_record(&record);
-                            let overlaps = manipulated_blockpos
-                                .map(|positions| {
-                                    positions.iter().any(|&x| x >= region.1 && x < region.2)
-                                })
-                                .unwrap_or(false);
-                            if !overlaps {
-                                continue;
-                            }
+                        if record_overlaps(&record, filters, &[(region.1, region.2)]) {
+                            counts[0] += 1;
                         }
-                        counts[0] += 1;
                     }
                 }
                 (Revalue::V(starts), Revalue::V(ends)) => {
@@ -344,30 +335,32 @@ pub fn bam_pileup<'a>(
                         .join(",");
 
                     counts = vec![0u32; 1];
-                    let exons: Vec<(u32, u32)> = starts
+                    let mut exons: Vec<(u32, u32)> = starts
                         .iter()
                         .zip(ends.iter())
                         .map(|(&s, &e)| (s, e))
                         .collect();
-                    for exon in exons {
-                        if filters.manipulate {
-                            let pad = filters.extendreadslen.max(1);
-                            let fetch_start = exon.0.saturating_sub(pad);
-                            let fetch_end = exon.1 + pad;
-                            bam.fetch((regstruct.chrom.as_str(), fetch_start, fetch_end))
-                                .expect(&format!(
-                                    "Error fetching region: {}:{},{}",
-                                    regstruct.chrom, exon.0, exon.1
-                                ));
-                        } else {
-                            bam.fetch((regstruct.chrom.as_str(), exon.0, exon.1))
-                                .expect(&format!(
-                                    "Error fetching region: {}:{},{}",
-                                    regstruct.chrom, exon.0, exon.1
-                                ));
-                        }
+                    exons.sort_unstable();
+                    let pad = if filters.manipulate {
+                        filters.extendreadslen.max(1)
+                    } else {
+                        0
+                    };
+                    // Dedup via fetched_until since exons are sorted and a read spanning several exons is fetched once per exon.
+                    let mut fetched_until: u32 = 0;
+                    for exon in exons.iter() {
+                        let fetch_start = exon.0.saturating_sub(pad);
+                        let fetch_end = exon.1 + pad;
+                        bam.fetch((regstruct.chrom.as_str(), fetch_start, fetch_end))
+                            .expect(&format!(
+                                "Error fetching region: {}:{},{}",
+                                regstruct.chrom, exon.0, exon.1
+                            ));
                         for record in bam.records() {
                             let mut record = record.expect("Error parsing record.");
+                            if record.pos() < fetched_until as i64 {
+                                continue;
+                            }
                             if filters.filter_record(&record, region.0.as_str()) {
                                 continue;
                             }
@@ -391,19 +384,12 @@ pub fn bam_pileup<'a>(
                                     }
                                 }
                             }
-                            if filters.manipulate {
-                                let manipulated_blockpos = filters.manipulate_record(&record);
-                                let overlaps = manipulated_blockpos
-                                    .map(|positions| {
-                                        positions.iter().any(|&x| x >= exon.0 && x < exon.1)
-                                    })
-                                    .unwrap_or(false);
-                                if !overlaps {
-                                    continue;
-                                }
+                            // Check all exons, not just the current one: the fetched_until dedup skips this read in later fetches, so it must be counted here if it overlaps any exon.
+                            if record_overlaps(&record, filters, &exons) {
+                                counts[0] += 1;
                             }
-                            counts[0] += 1;
                         }
+                        fetched_until = fetched_until.max(fetch_end);
                     }
                 }
                 _ => panic!(
@@ -1427,6 +1413,27 @@ impl Region {
                 self.strand
             ),
         }
+    }
+}
+
+fn record_overlaps(
+    record: &Record,
+    filters: &Alignmentfilters,
+    intervals: &[(u32, u32)],
+) -> bool {
+    // True if the read covers at least one base of the intervals. Fetch also returns reads spanning via intron or deletion which should not count.
+    if filters.manipulate {
+        filters.manipulate_record(record).is_some_and(|positions| {
+            positions
+                .iter()
+                .any(|&x| intervals.iter().any(|&(s, e)| x >= s && x < e))
+        })
+    } else {
+        record.aligned_blocks().any(|block| {
+            intervals
+                .iter()
+                .any(|&(s, e)| block[0] < e as i64 && block[1] > s as i64)
+        })
     }
 }
 

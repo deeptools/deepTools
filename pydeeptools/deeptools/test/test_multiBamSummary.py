@@ -5,6 +5,7 @@ import tempfile
 
 import numpy as np
 import numpy.testing as nt
+import pytest
 
 import deeptools.multiBamSummary2 as mbs
 
@@ -538,3 +539,69 @@ def test_multiBamSummary_binmode_readfilters():
         nt.assert_allclose(matrix, np.array(
             [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [4.0, 4.0], [4.0, 4.0], [4.0, 4.0], [4.0, 4.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [5.0, 5.0], [4.0, 4.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [2.0, 2.0], [3.0, 3.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [3.0, 3.0], [3.0, 3.0], [2.0, 2.0], [4.0, 4.0], [4.0, 4.0], [5.0, 5.0], [5.0, 5.0], [5.0, 5.0], [5.0, 5.0], [5.0, 5.0], [5.0, 5.0], [4.0, 4.0], [4.0, 4.0], [3.0, 3.0], [1.0, 1.0], [1.0, 1.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [2.0, 2.0], [2.0, 2.0], [3.0, 3.0], [3.0, 3.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [3.0, 3.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [1.0, 1.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [5.0, 5.0], [5.0, 5.0], [7.0, 7.0], [8.0, 8.0], [8.0, 8.0], [9.0, 9.0], [9.0, 9.0], [10.0, 10.0], [10.0, 10.0], [10.0, 10.0], [11.0, 11.0], [6.0, 6.0], [6.0, 6.0], [4.0, 4.0], [3.0, 3.0], [3.0, 3.0], [2.0, 2.0], [2.0, 2.0], [1.0, 1.0], [1.0, 1.0], [2.0, 2.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [1.0, 1.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]
         ))
+
+def test_multiBamSummary_metagene_overlapping_exons(tmp_path):
+    # Issue 1537: testA has two reads on 3R:100-200. Grouped by gene_id, an exon shared by
+    # two transcripts must not count them twice.
+    gtf = tmp_path / "gene.gtf"
+    gtf.write_text("".join(
+        f'3R\ttest\t{feature}\t101\t200\t.\t+\t.\tgene_id "gene"; transcript_id "{tx}";\n'
+        for tx in ("tx1", "tx2") for feature in ("transcript", "exon")
+    ))
+    outfile = tmp_path / "out.npz"
+    mbs.main(["BED-file", "-b", BAMA + ".bam", BAMA + ".bam", "--BED", str(gtf), "-o", str(outfile),
+              "--metagene", "--transcript_id_designator", "gene_id"])
+    nt.assert_allclose(np.load(outfile)['matrix'], [[2.0, 2.0]])
+
+
+@pytest.mark.parametrize("extra", [
+    pytest.param([], id="default"),
+    pytest.param(["--extendReads", "60"], id="extend"),
+    pytest.param(["--extendReads", "60", "--centerReads"], id="extend_center"),
+])
+@pytest.mark.parametrize(("exons", "expected"), [
+    pytest.param([(10, 50)], 1, id="one_exon"),
+    pytest.param([(10, 30), (40, 50)], 1, id="two_exons"),
+    pytest.param([(10, 15), (20, 30), (40, 50)], 1, id="three_exons"),
+    # The read skips 30-40 (10N), so it is fetched for 32-38 without covering it.
+    pytest.param([(32, 38), (40, 50)], 1, id="first_exon_in_read_gap"),
+    pytest.param([(100, 120), (140, 150)], 0, id="no_read"),
+])
+def test_multiBamSummary_metagene_spliced_read(tmp_path, exons, expected, extra):
+    # testA has a single read on chr_cigar, spliced into 10-30 and 40-50. It should count once,
+    # however many exons it covers.
+    gtf = tmp_path / "gene.gtf"
+    features = [("transcript", exons[0][0], exons[-1][1])] + [("exon", s, e) for s, e in exons]
+    gtf.write_text("".join(
+        f'chr_cigar\ttest\t{feature}\t{start + 1}\t{end}\t.\t+\t.\ttranscript_id "tx";\n'
+        for feature, start, end in features
+    ))
+    outfile = tmp_path / "out.npz"
+    mbs.main(["BED-file", "-b", BAMA + ".bam", BAMA + ".bam", "--BED", str(gtf), "-o", str(outfile),
+              "--metagene", *extra])
+    nt.assert_allclose(np.load(outfile)['matrix'], [[expected, expected]])
+
+
+@pytest.mark.parametrize("extra", [[], ["--metagene"]])
+def test_multiBamSummary_region_inside_intron(tmp_path, extra):
+    # The read on chr_cigar has an intron at 30-40, so it does not cover 32-38.
+    gtf = tmp_path / "gene.gtf"
+    gtf.write_text("".join(
+        f'chr_cigar\ttest\t{feature}\t33\t38\t.\t+\t.\ttranscript_id "tx";\n'
+        for feature in ("transcript", "exon")
+    ))
+    outfile = tmp_path / "out.npz"
+    mbs.main(["BED-file", "-b", BAMA + ".bam", BAMA + ".bam", "--BED", str(gtf), "-o", str(outfile), *extra])
+    nt.assert_allclose(np.load(outfile)['matrix'], [[0, 0]])
+
+
+@pytest.mark.parametrize("mode", [["bins", "--binSize", "10"], ["BED-file", "--BED", BED]])
+def test_multiBamSummary_centerReads_without_extendReads(tmp_path, mode):
+    # Without a fragment length there is nothing to center, reads should count as usual.
+    matrices = []
+    for extra in ([], ["--centerReads"]):
+        outfile = tmp_path / "out.npz"
+        mbs.main([*mode, "-b", BAM + ".bam", BAM + ".bam", "-o", str(outfile), *extra])
+        matrices.append(np.load(outfile)['matrix'])
+    assert matrices[0].sum() > 0
+    nt.assert_array_equal(matrices[0], matrices[1])
