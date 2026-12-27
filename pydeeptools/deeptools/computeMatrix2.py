@@ -1,6 +1,7 @@
 import argparse
 import signal
 import sys
+from pathlib import Path
 from importlib.metadata import version
 
 from deeptools import parserCommon
@@ -418,6 +419,19 @@ def process_args(args=None):
         parser.print_help()
         sys.exit(0)
     args = parser.parse_args(args)
+
+    # The native writer publishes these outputs in sequence.
+    outputs = []
+    for name in (args.outFileName, args.outFileNameMatrix, args.outFileSortedRegions):
+        if name is None:
+            continue
+        path = Path(name).resolve()
+        for previous in outputs:
+            if path == previous or (
+                path.exists() and previous.exists() and path.samefile(previous)
+            ):
+                parser.error(f"Output files must be distinct: {name} aliases {previous}")
+        outputs.append(path)
 
     # Ensure before and after region length is positive
     if args.beforeRegionStartLength < 0:

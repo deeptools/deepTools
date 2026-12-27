@@ -423,7 +423,7 @@ def writableFile(string):
     """
     try:
         try:
-            os.close(os.open(string, os.O_WRONLY | os.O_APPEND))
+            os.close(os.open(string, os.O_WRONLY))
         except FileNotFoundError:
             # Preserve missing components and trailing slashes in link targets.
             target = string
@@ -433,7 +433,11 @@ def writableFile(string):
                 target = os.path.join(os.path.dirname(target), os.readlink(target))
             # Never create or unlink a user-selected name during validation.
             parent, name = os.path.split(target)
-            if not name or not os.access(parent or '.', os.W_OK | os.X_OK):
+            # This cannot guarantee space or quota at write time.
+            if not name or not os.access(
+                parent or '.', os.W_OK | os.X_OK,
+                effective_ids=os.access in os.supports_effective_ids,
+            ):
                 raise
     except Exception:
         msg = f"{string} file can't be opened for writing"
