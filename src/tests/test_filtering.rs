@@ -322,6 +322,16 @@ mod mnase_centre_tests {
         let rec = proper_pair_forward_read(1000, 131);
         assert_eq!(af.manipulate_record(&rec), Some(vec![1064, 1065, 1066]));
     }
+
+    #[test]
+    fn test_mnase_fetch_padding() {
+        // The last central base of a 201 bp fragment lies 101 bp past its forward mate.
+        let mut af = mnase_filters();
+        af.maxfraglen = 201;
+        let rec = proper_pair_forward_read(1000, 201);
+        assert_eq!(af.manipulate_record(&rec).unwrap().last(), Some(&1101));
+        assert_eq!(af.fetch_padding(), 101);
+    }
 }
 
 mod fraglen_filter_tests {
@@ -450,5 +460,53 @@ mod extendreads_tests {
             assert_eq!(af.manipulate_record(&fwd), Some((1000..1150).collect()));
             assert_eq!(af.manipulate_record(&rev), Some((1451..1601).collect()));
         }
+    }
+
+    #[test]
+    fn test_max_fragment_length_replaces_the_4x_limit() {
+        let mut af = extend_filters(Some(150));
+        af.maxfraglen = 1000;
+        let (fwd, rev) = proper_pair(1000, 700);
+        assert_eq!(af.manipulate_record(&fwd), Some((1000..1700).collect()));
+        assert_eq!(af.manipulate_record(&rev), Some((1000..1700).collect()));
+        assert_eq!(af.fetch_padding(), 1000);
+    }
+
+    #[test]
+    fn test_proper_pair_flag_alone_is_not_enough() {
+        // This reverse mate lies before its mate, so it is extended like a single-end read.
+        let af = extend_filters(Some(150));
+        let (_, mut rev) = proper_pair(1000, 550);
+        rev.set_pos(1000);
+        rev.set_mpos(1500);
+        assert_eq!(af.manipulate_record(&rev), Some((900..1050).collect()));
+    }
+
+    #[test]
+    fn test_fetch_padding_covers_single_end_extension() {
+        // A --maxFragmentLength below the extension length must not shrink the padding.
+        let mut af = extend_filters(Some(300));
+        af.maxfraglen = 100;
+        assert_eq!(af.fetch_padding(), 300);
+    }
+
+    #[test]
+    fn test_fetch_padding_with_offset_only() {
+        // --Offset only selects bases within the read itself.
+        let af = Alignmentfilters::new(
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some((12, 0)), // --Offset 12
+            None,
+            None,
+            None,
+            None,
+        );
+        assert_eq!(af.fetch_padding(), 1);
     }
 }

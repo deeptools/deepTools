@@ -372,12 +372,17 @@ impl Alignmentfilters {
         }
     }
 
-    /// How far a read can lie from a region that it covers once it is extended.
+    /// How far a read can lie from a region that it covers once it is manipulated.
     pub fn fetch_padding(&self) -> u32 {
-        if self.extendreads {
+        if self.mnase {
+            // The central bases lie at most half the fragment length (+1) past the forward mate.
+            // bamCoverage always sets --maxFragmentLength in MNase mode, longer fragments are filtered.
+            (self.max_paired_fragment_length() / 2 + 1).min(u32::MAX as i64) as u32
+        } else if self.extendreads {
             self.max_paired_fragment_length()
                 .clamp(self.extendreadslen as i64, u32::MAX as i64) as u32
         } else {
+            // --Offset only selects bases within the read itself.
             1
         }
     }
@@ -458,7 +463,6 @@ impl Alignmentfilters {
 
     pub fn rec_extension(&self, rec: &Record) -> Vec<u32> {
         let read_len: i64 = rec.seq_len_from_cigar(false) as i64;
-        let is_pe = self.is_proper_pair_precise(rec, self.max_paired_fragment_length());
 
         if !self.extendreads_auto && (self.extendreadslen as i64) <= read_len {
             let mut blockvec: Vec<u32> = Vec::new();
@@ -467,6 +471,8 @@ impl Alignmentfilters {
             });
             return blockvec;
         }
+
+        let is_pe = self.is_proper_pair_precise(rec, self.max_paired_fragment_length());
 
         let (mut fragment_start, mut fragment_end): (i64, i64) = if is_pe {
             if rec.is_reverse() {

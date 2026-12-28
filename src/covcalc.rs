@@ -415,7 +415,12 @@ pub fn bam_pileup<'a>(
             let mut bin_indices: Vec<usize> = Vec::with_capacity(512);
 
             let bin_index_for = |pos: u32| -> Option<usize> {
-                let offset = pos.checked_sub(region.1)?;
+                // Reads fetched around the region can reach positions outside of it,
+                // including the part of the last bin that lies past the region end.
+                if !(region.1..region.2).contains(&pos) {
+                    return None;
+                }
+                let offset = pos - region.1;
                 let ix = offset / step;
                 if offset - ix * step < *binsize {
                     Some(ix as usize)
@@ -430,8 +435,6 @@ pub fn bam_pileup<'a>(
                 if filters.filter_record(&record, region.0.as_str()) {
                     continue;
                 }
-                let in_region = record.reference_start() < region.2 as i64
-                    && record.reference_end() > region.1 as i64;
                 bin_indices.clear();
 
                 if filters.manipulate {
@@ -479,7 +482,11 @@ pub fn bam_pileup<'a>(
                 }
 
                 // The read statistics only cover reads that lie in the region themselves.
-                if !ignorechr.contains(&region.0) && gather_lengths && in_region {
+                if gather_lengths
+                    && record.reference_start() < region.2 as i64
+                    && record.reference_end() > region.1 as i64
+                    && !ignorechr.contains(&region.0)
+                {
                     if record.is_unmapped() {
                         unmapped_reads += 1;
                     } else {
