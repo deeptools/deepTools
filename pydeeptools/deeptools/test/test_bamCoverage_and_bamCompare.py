@@ -75,6 +75,19 @@ def test_bam_coverage_centerReads_without_extendReads(tmp_path):
     assert outputs[0] == outputs[1]
 
 
+@pytest.mark.parametrize("region,expected", [
+    ("3R:60:190", ['3R\t60\t150\t1\n', '3R\t150\t190\t2\n']),
+    ("3R:110:140", ['3R\t110\t140\t1\n']),  # inside of a read
+    ("3R:95:115", ['3R\t95\t105\t2\n', '3R\t105\t115\t1\n']),
+])
+def test_bam_coverage_region_edges(tmp_path, region, expected):
+    # Reads that extend past --region count for the part that lies in it.
+    outfile = tmp_path / "out.bg"
+    bam_cov.main(["-b", BAMFILE_B, "-o", str(outfile), "-of", "bedgraph", "-bs", "10", "--region", region])
+    with open(outfile) as _foo:
+        assert _foo.readlines() == expected
+
+
 def test_bam_coverage_extend_and_normalizeUsingRPGC():
     _, outfile = tempfile.mkstemp(suffix=".bg")
     #for fname in [BAMFILE_B, CRAMFILE_B]:
