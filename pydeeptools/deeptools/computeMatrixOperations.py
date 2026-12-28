@@ -742,7 +742,6 @@ def sortMatrix(hm, regionsFileName, transcriptID, transcript_id_designator, verb
 
     # Make a dictionary out of current labels and regions
     d = {}
-    pos = 0
     groupSizes = {}
     for idx, label in enumerate(hm.parameters['group_labels']):
         s = hm.parameters['group_boundaries'][idx]
@@ -751,9 +750,8 @@ def sortMatrix(hm, regionsFileName, transcriptID, transcript_id_designator, verb
             continue
         d[label] = {}
         groupSize = 0
-        for reg in hm.matrix.regions[s:e]:
+        for pos, reg in enumerate(hm.matrix.regions[s:e], start=s):
             d[label][reg[2]] = pos
-            pos += 1
             groupSize += 1
         groupSizes[label] = groupSize
 
