@@ -157,7 +157,7 @@ class Correlation:
     def remove_rows_of_zeros(self):
         # remove rows containing all zeros or all nans
         _mat = np.nan_to_num(self.matrix)
-        to_keep = _mat.sum(1) != 0
+        to_keep = (_mat != 0).any(axis=1)
 
         self.matrix = self.matrix[to_keep, :]
 
