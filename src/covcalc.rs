@@ -272,10 +272,11 @@ pub fn bam_pileup<'a>(
                 regstruct.get_endu(),
             );
         }
-        if gene_mode && filters.manipulate {
-            let pad = filters.extendreadslen.max(1);
+        if filters.manipulate {
+            // Reads next to the region can reach into it once they are extended.
+            let pad = filters.fetch_padding();
             let fetch_start = region.1.saturating_sub(pad);
-            let fetch_end = region.2 + pad;
+            let fetch_end = region.2.saturating_add(pad);
             bam.fetch((region.0.as_str(), fetch_start, fetch_end))
                 .expect(&format!("Error fetching region: {:?}", region));
         } else {
@@ -342,7 +343,7 @@ pub fn bam_pileup<'a>(
                         .collect();
                     exons.sort_unstable();
                     let pad = if filters.manipulate {
-                        filters.extendreadslen.max(1)
+                        filters.fetch_padding()
                     } else {
                         0
                     };
@@ -350,7 +351,7 @@ pub fn bam_pileup<'a>(
                     let mut fetched_until: u32 = 0;
                     for exon in exons.iter() {
                         let fetch_start = exon.0.saturating_sub(pad);
-                        let fetch_end = exon.1 + pad;
+                        let fetch_end = exon.1.saturating_add(pad);
                         bam.fetch((regstruct.chrom.as_str(), fetch_start, fetch_end))
                             .expect(&format!(
                                 "Error fetching region: {}:{},{}",
@@ -414,6 +415,11 @@ pub fn bam_pileup<'a>(
             let mut bin_indices: Vec<usize> = Vec::with_capacity(512);
 
             let bin_index_for = |pos: u32| -> Option<usize> {
+                // Reads fetched around the region can reach positions outside of it,
+                // including the part of the last bin that lies past the region end.
+                if !(region.1..region.2).contains(&pos) {
+                    return None;
+                }
                 let offset = pos - region.1;
                 let ix = offset / step;
                 if offset - ix * step < *binsize {
@@ -472,7 +478,12 @@ pub fn bam_pileup<'a>(
                     }
                 }
 
-                if !ignorechr.contains(&region.0) && gather_lengths {
+                // The read statistics only cover reads that lie in the region themselves.
+                if gather_lengths
+                    && record.reference_start() < region.2 as i64
+                    && record.reference_end() > region.1 as i64
+                    && !ignorechr.contains(&region.0)
+                {
                     if record.is_unmapped() {
                         unmapped_reads += 1;
                     } else {

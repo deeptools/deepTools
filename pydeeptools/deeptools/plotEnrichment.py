@@ -239,7 +239,9 @@ def getBAMBlocks(read, defaultFragmentLength, centerRead, offset=None):
 
     # Handle read offsets, if needed
     if offset is not None:
-        rv = [(None, None)]
+        rv = []
+        # args.Offset is shared between reads, so don't modify it in place
+        offset = list(offset)
         if len(offset) > 1:
             if offset[0] > 0:
                 offset[0] -= 1
@@ -248,9 +250,7 @@ def getBAMBlocks(read, defaultFragmentLength, centerRead, offset=None):
         else:
             if offset[0] > 0:
                 offset[0] -= 1
-                offset = [offset[0], offset[0] + 1]
-            else:
-                offset = [offset[0], None]
+            offset = [offset[0], offset[0] + 1]
         if offset[1] == 0:
             # -1 gets switched to 0, which screws things up
             offset = (offset[0], None)

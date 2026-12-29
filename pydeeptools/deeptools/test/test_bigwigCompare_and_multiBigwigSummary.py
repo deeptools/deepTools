@@ -63,6 +63,22 @@ def test_bigwigCompare_skipnas():
     unlink(outfile)
 
 
+def test_bigwigCompare_skipnas_partially_covered_bins(tmp_path):
+    # testB has no scores before position 50. With 40 bp bins, 0-40 is not covered
+    # and is skipped, 40-80 is partly covered and is the mean of its covered bases.
+    expected = "3R\t40\t120\t1\n3R\t120\t160\t1.25\n3R\t160\t200\t2\n"
+    args = ["--operation", "mean", "--binSize", "40", "--skipNAs"]
+
+    bigwig = str(tmp_path / "out.bw")
+    bwComp.main(["-b1", BIGWIG_B, "-b2", BIGWIG_B, "-o", bigwig] + args)
+
+    # Use the bigwig output as input, to check its content as well.
+    for name, track in (("direct", BIGWIG_B), ("from_bigwig", bigwig)):
+        bedgraph = tmp_path / f"{name}.bg"
+        bwComp.main(["-b1", track, "-b2", track, "--outFileFormat", "bedgraph", "-o", str(bedgraph)] + args)
+        assert bedgraph.read_text() == expected
+
+
 def test_bigwigCompare_skipZeroOverZero():
     _, outfile = tempfile.mkstemp(suffix=".bg")
     args = f"-b1 {BIGWIG_A} -b2 {BIGWIG_A} -o {outfile} --skipZeroOverZero --pseudocount 1 3 --outFileFormat bedgraph".split()

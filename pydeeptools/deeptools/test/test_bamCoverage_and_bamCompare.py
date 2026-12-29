@@ -17,6 +17,7 @@ CRAMFILE_B = ROOT + "testB.cram"
 CRAMFILE_FILTER1 = ROOT + "test_filtering.cram"
 CRAMFILE_FILTER2 = ROOT + "test_filtering2.cram"
 BEDFILE_FILTER = ROOT + "test_filtering.blacklist.bed"
+BAMFILE_PAIRED = ROOT + "paired_chr2L.bam"
 
 
 """
@@ -86,6 +87,25 @@ def test_bam_coverage_region_edges(tmp_path, region, expected):
     bam_cov.main(["-b", BAMFILE_B, "-o", str(outfile), "-of", "bedgraph", "-bs", "10", "--region", region])
     with open(outfile) as _foo:
         assert _foo.readlines() == expected
+
+
+@pytest.mark.parametrize("extra", [["--extendReads", "150"], ["--MNase"], ["--Offset", "12"]])
+def test_bam_coverage_region_edges_with_manipulated_reads(tmp_path, extra):
+    # Extended reads and MNase fragment centres from outside of --region reach into it,
+    # so the coverage in a region must not depend on where --region starts or ends.
+    def coverage(region):
+        outfile = tmp_path / "out.bg"
+        bam_cov.main(["--bam", BAMFILE_PAIRED, "-o", str(outfile), "--outFileFormat", "bedgraph",
+                      "--binSize", "1", "--region", region, *extra])
+        cov = {}
+        for line in outfile.read_text().splitlines():
+            _, start, end, value = line.split("\t")
+            cov.update(dict.fromkeys(range(int(start), int(end)), float(value)))
+        return cov
+    whole = coverage("chr2L:0:10000")
+    part = coverage("chr2L:2000:3000")
+    assert any(part.values())
+    assert part == {pos: value for pos, value in whole.items() if 2000 <= pos < 3000}
 
 
 def test_bam_coverage_extend_and_normalizeUsingRPGC():
