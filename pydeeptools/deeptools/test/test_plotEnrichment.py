@@ -2,6 +2,8 @@ import filecmp
 import os
 from tempfile import NamedTemporaryFile
 
+import pysam
+import pytest
 from matplotlib.testing.compare import compare_images
 
 import deeptools.plotEnrichment
@@ -98,3 +100,40 @@ def test_plotEnrichment_ggplot():
 
     finally:
         cleanup(plotfile, txtfile)
+
+
+@pytest.mark.parametrize("offset, percent, count", [
+    (None, "22.46", 2828),
+    ([1], " 6.54", 823),
+    ([12], " 5.70", 717),
+    ([-1], " 7.23", 910),
+    ([-12], " 6.14", 773),
+    ([5, -1], "20.57", 2589),
+    ([1, 10], " 9.34", 1176),
+    ([-10, -5], " 8.21", 1034),
+    ([500], " 0.00", 0),  # past the end of every alignment
+])
+def test_plotEnrichment_offset(tmp_path, offset, percent, count):
+    """
+    --Offset must select the same bases in every alignment. The expected counts
+    were computed from the aligned positions reported by pysam.
+    """
+    bed = tmp_path / "peaks.bed"
+    bed.write_text("".join(f"chr2L\t{start}\t{start + 20}\n" for start in range(5000, 10000, 200)))
+    counts = tmp_path / "counts.tab"
+    args = ["--bamfiles", f"{TEST_DATA}paired_chr2L.bam", "--BED", str(bed), "--outRawCounts", str(counts)]
+    if offset:
+        args += ["--Offset"] + [str(x) for x in offset]
+    deeptools.plotEnrichment.main(args)
+    assert counts.read_text().splitlines()[1].split("\t")[2:] == [percent, str(count), "12589"]
+
+
+def test_getBAMBlocks_keeps_offset():
+    """The offset is reused for all reads and must not change between them."""
+    offset = [5, -1]
+    with pysam.AlignmentFile(f"{TEST_DATA}test1.bam") as bam:
+        for read in bam:
+            (start, end), = read.get_blocks()
+            expected = (start, end - 4) if read.is_reverse else (start + 4, end)
+            assert deeptools.plotEnrichment.getBAMBlocks(read, "read length", False, offset) == [expected]
+    assert offset == [5, -1]
