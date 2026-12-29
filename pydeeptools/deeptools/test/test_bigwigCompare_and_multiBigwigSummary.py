@@ -4,7 +4,6 @@ from os import unlink
 
 import numpy as np
 import numpy.testing as nt
-import pyBigWig
 import pytest
 
 import deeptools.bigwigCompare as bwComp
@@ -65,21 +64,19 @@ def test_bigwigCompare_skipnas():
 
 
 def test_bigwigCompare_skipnas_partially_covered_bins(tmp_path):
-    # Single base scores, as in methylation data: no bin is fully covered.
-    sparse = str(tmp_path / "sparse.bw")
-    with pyBigWig.open(sparse, "w") as bw:
-        bw.addHeader([("chr1", 200)])
-        bw.addEntries(["chr1"] * 3, [10, 30, 120], ends=[11, 31, 121], values=[0.5, 1.0, 0.25])
-
-    args = ["-b1", sparse, "-b2", sparse, "--operation", "mean", "--binSize", "50", "--skipNAs"]
-    bedgraph = tmp_path / "out.bg"
-    bwComp.main(args + ["--outFileFormat", "bedgraph", "-o", str(bedgraph)])
-    assert bedgraph.read_text() == "chr1\t0\t50\t0.75\nchr1\t100\t150\t0.25\n"
+    # testB has no scores before position 50. With 40 bp bins, 0-40 is not covered
+    # and is skipped, 40-80 is partly covered and is the mean of its covered bases.
+    expected = "3R\t40\t120\t1\n3R\t120\t160\t1.25\n3R\t160\t200\t2\n"
+    args = ["--operation", "mean", "--binSize", "40", "--skipNAs"]
 
     bigwig = str(tmp_path / "out.bw")
-    bwComp.main(args + ["-o", bigwig])
-    with pyBigWig.open(bigwig) as bw:
-        assert bw.intervals("chr1") == ((0, 50, 0.75), (100, 150, 0.25))
+    bwComp.main(["-b1", BIGWIG_B, "-b2", BIGWIG_B, "-o", bigwig] + args)
+
+    # Use the bigwig output as input, to check its content as well.
+    for name, track in (("direct", BIGWIG_B), ("from_bigwig", bigwig)):
+        bedgraph = tmp_path / f"{name}.bg"
+        bwComp.main(["-b1", track, "-b2", track, "--outFileFormat", "bedgraph", "-o", str(bedgraph)] + args)
+        assert bedgraph.read_text() == expected
 
 
 def test_bigwigCompare_skipZeroOverZero():
