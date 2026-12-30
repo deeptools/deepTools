@@ -452,16 +452,13 @@ pub fn bam_pileup<'a>(
                     }
                 } else {
                     for x in record.aligned_blocks() {
-                        if (x[1] as u32) >= region.1
-                            && (x[1] as u32) <= region.2
-                            && (x[0] as u32) >= region.1
-                            && (x[0] as u32) <= region.2
-                        {
-                            for pos in x[0] as u32..x[1] as u32 {
-                                if let Some(ix) = bin_index_for(pos) {
-                                    if ix < counts.len() {
-                                        bin_indices.push(ix);
-                                    }
+                        // A block can extend past the region, count the part that lies in it.
+                        let block_start = max(x[0] as u32, region.1);
+                        let block_end = min(x[1] as u32, region.2);
+                        for pos in block_start..block_end {
+                            if let Some(ix) = bin_index_for(pos) {
+                                if ix < counts.len() {
+                                    bin_indices.push(ix);
                                 }
                             }
                         }
