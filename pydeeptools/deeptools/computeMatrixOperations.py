@@ -816,18 +816,16 @@ def main(args=None):
         # matrix
         hm.matrix.matrix = hm.matrix.matrix[gIdx, :]
         hm.matrix.matrix = hm.matrix.matrix[:, sIdx]
-        # boundaries
+        # boundaries and special params
         if args.samples is None:
             args.samples = hm.matrix.sample_labels
-        hm.matrix.sample_boundaries = hm.matrix.sample_boundaries[0:len(args.samples) + 1]
+        else:
+            keepIdx = [hm.matrix.sample_labels.index(sample) for sample in args.samples]
+            widths = np.diff(hm.matrix.sample_boundaries)[keepIdx]
+            hm.matrix.sample_boundaries = [0] + np.cumsum(widths).tolist()
+            for param in hm.special_params:
+                hm.parameters[param] = [hm.parameters[param][k] for k in keepIdx]
         hm.matrix.group_boundaries = gBounds.tolist()
-        # special params
-        keepIdx = set()
-        for _, sample in enumerate(hm.matrix.sample_labels):
-            if sample in args.samples:
-                keepIdx.add(_)
-        for param in hm.special_params:
-            hm.parameters[param] = [v for k, v in enumerate(hm.parameters[param]) if k in keepIdx]
         # labels
         hm.matrix.sample_labels = args.samples
         if args.groups is None:
