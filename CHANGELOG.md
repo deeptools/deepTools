@@ -17,6 +17,60 @@
 * --missingDataAsZero no longer takes bases exceeding chromosome bounds as 0 values but rather purges the bins
 * large scale values precision slightly altered with new backend (f32 vs f64)
 
+## [4.2.0](https://github.com/deeptools/deepTools/compare/4.1.0...4.2.0) (2027-01-01)
+
+
+### Features
+
+* add --colors option and document sample order ([#1530](https://github.com/deeptools/deepTools/issues/1530)) ([67e9ed3](https://github.com/deeptools/deepTools/commit/67e9ed3f1bdfa1000a8e8e946bb63bd87f07ae88))
+* output is now 6-decimal instead of 2-decimal. ([d38e2ff](https://github.com/deeptools/deepTools/commit/d38e2ff92a1debcea799010d499210693d147649))
+
+
+### Bug Fixes
+
+* align the Poisson reference with coverage in plotFingerprint's synthetic JSD ([#1550](https://github.com/deeptools/deepTools/issues/1550)) ([38280db](https://github.com/deeptools/deepTools/commit/38280db601409fde67b6073dbb9c23a2e3b86e5d))
+* apply --Offset to every read in plotEnrichment ([#1547](https://github.com/deeptools/deepTools/issues/1547)) ([c93f845](https://github.com/deeptools/deepTools/commit/c93f845da4b32f44aed092dcdf0f8833d6a863ee))
+* apply zero thresholds in computeMatrix ([#1503](https://github.com/deeptools/deepTools/issues/1503)) ([14f8aa0](https://github.com/deeptools/deepTools/commit/14f8aa0698d44d52b9463a1014a27216d918d282))
+* average only covered bases in bigwigCompare and bigwigAverage with --skipNonCoveredRegions ([#1544](https://github.com/deeptools/deepTools/issues/1544)) ([037cc77](https://github.com/deeptools/deepTools/commit/037cc77ea438024fc9da8b6b23db70202befa9fd)), refs [#1267](https://github.com/deeptools/deepTools/issues/1267)
+* blacklist is treated half-open again. ([d6f52af](https://github.com/deeptools/deepTools/commit/d6f52af08d0a370c0906045f3c0fce9c4e0e8681))
+* centerreads without extendreads no longer drops all of them ([d03f0aa](https://github.com/deeptools/deepTools/commit/d03f0aadffcc6b833072e8f010b9ae6a6b634783))
+* compute BPM from the sum of binned counts instead of mapped reads ([#1518](https://github.com/deeptools/deepTools/issues/1518)) ([d38e2ff](https://github.com/deeptools/deepTools/commit/d38e2ff92a1debcea799010d499210693d147649))
+* compute MAD from median deviations in Correlation.get_outlier_indices ([#1522](https://github.com/deeptools/deepTools/issues/1522)) ([ef288d6](https://github.com/deeptools/deepTools/commit/ef288d6822a9dd6466dc718fd8d9934202d85130))
+* computeMatrixOperations sort no longer mixes rows when a group is omitted ([#1538](https://github.com/deeptools/deepTools/issues/1538)) ([b2e8c7d](https://github.com/deeptools/deepTools/commit/b2e8c7d922b1670c635fa4d1875b78fb4abf08e7))
+* computeMatrixOperations subset keeps the right boundaries for samples of different width ([#1549](https://github.com/deeptools/deepTools/issues/1549)) ([c50b105](https://github.com/deeptools/deepTools/commit/c50b1059fc7355d5750f8f12bc13e5c1a21f54d9))
+* count reads that overlap the edges of --region ([#1548](https://github.com/deeptools/deepTools/issues/1548)) ([38e8cf7](https://github.com/deeptools/deepTools/commit/38e8cf72073891fea10966caa79447160b02d8e4))
+* count spliced reads only once in metagene mode ([d03f0aa](https://github.com/deeptools/deepTools/commit/d03f0aadffcc6b833072e8f010b9ae6a6b634783))
+* deduplicate computeMatrix groups ([37ca8c7](https://github.com/deeptools/deepTools/commit/37ca8c7cbd7dbcfc606260ae4275f87ad40edfed))
+* don't drop all reads when only --minFragmentLength is set ([#1529](https://github.com/deeptools/deepTools/issues/1529)) ([eeb6c1d](https://github.com/deeptools/deepTools/commit/eeb6c1d2f35562aee72fab2f56c44724a43781b9))
+* **filehandler:** report bw write and bed parse errors ([#1517](https://github.com/deeptools/deepTools/issues/1517)) ([a661c9c](https://github.com/deeptools/deepTools/commit/a661c9ca07bb0889f1e26b7659ebdae8db62c44d))
+* follow the 4x fragment length limit of --extendReads ([#1543](https://github.com/deeptools/deepTools/issues/1543)) ([b83f170](https://github.com/deeptools/deepTools/commit/b83f1706e5bc0d9d66a03a417b027e9b5f0c2c75))
+* handle overlapping blacklist regions in BlacklistIndex ([#1534](https://github.com/deeptools/deepTools/issues/1534)) ([d6f52af](https://github.com/deeptools/deepTools/commit/d6f52af08d0a370c0906045f3c0fce9c4e0e8681))
+* keep computeMatrix groups distinct when filenames match ([#1502](https://github.com/deeptools/deepTools/issues/1502)) ([37ca8c7](https://github.com/deeptools/deepTools/commit/37ca8c7cbd7dbcfc606260ae4275f87ad40edfed))
+* keep max/2 at one worker on a single CPU ([#1536](https://github.com/deeptools/deepTools/issues/1536)) ([7c80e2e](https://github.com/deeptools/deepTools/commit/7c80e2ec07861bb3a01f6f817391a5a80fd45cb5))
+* keep rows that sum to zero with plotCorrelation --skipZeros ([#1540](https://github.com/deeptools/deepTools/issues/1540)) ([3de9bf1](https://github.com/deeptools/deepTools/commit/3de9bf15bef086bf78486358b60dfc94e335e2a7))
+* merge overlapping exons when grouping by gene_id ([#1539](https://github.com/deeptools/deepTools/issues/1539)) ([d03f0aa](https://github.com/deeptools/deepTools/commit/d03f0aadffcc6b833072e8f010b9ae6a6b634783))
+* nobinnedcounts error type ([d38e2ff](https://github.com/deeptools/deepTools/commit/d38e2ff92a1debcea799010d499210693d147649))
+* preserve missing signal when clustering heatmaps ([#1505](https://github.com/deeptools/deepTools/issues/1505)) ([845098f](https://github.com/deeptools/deepTools/commit/845098f50288794dc95b67a354a4336b5acafc6b))
+* preserve opposing bigWig scores with skipZeroOverZero ([#1528](https://github.com/deeptools/deepTools/issues/1528)) ([a126abe](https://github.com/deeptools/deepTools/commit/a126abe0d66d725d1557ad4b2d6d7ae47175997c))
+* quote multi-value arguments and fix optional outputs in wrappers ([#1509](https://github.com/deeptools/deepTools/issues/1509)) ([3fa1cd9](https://github.com/deeptools/deepTools/commit/3fa1cd9d31ead91b3d38b67d150f3513180e6cb8))
+* score singleton and two-row heatmap clusters correctly ([#1504](https://github.com/deeptools/deepTools/issues/1504)) ([2fef1bc](https://github.com/deeptools/deepTools/commit/2fef1bcebeb82ce98d2a8a3c644c74274b5f887d))
+* skip reads that skip an exon ([d03f0aa](https://github.com/deeptools/deepTools/commit/d03f0aadffcc6b833072e8f010b9ae6a6b634783))
+* write final zero-valued bigwigCompare intervals ([#1506](https://github.com/deeptools/deepTools/issues/1506)) ([a358071](https://github.com/deeptools/deepTools/commit/a35807158d96f155cb4ed2b2c43a580eb68226d7))
+* write hanging interval before skipping zero-over-zero bins ([a358071](https://github.com/deeptools/deepTools/commit/a35807158d96f155cb4ed2b2c43a580eb68226d7))
+
+
+### Performance Improvements
+
+* vectorize pairwise spearman correlation calculation ([#1523](https://github.com/deeptools/deepTools/issues/1523)) ([92223f5](https://github.com/deeptools/deepTools/commit/92223f545ca7dd00ff06dc10f079ea1b885b26f9))
+
+
+### Documentation
+
+* correct bigwigCompare reciprocal-ratio help ([#1525](https://github.com/deeptools/deepTools/issues/1525)) ([a36f100](https://github.com/deeptools/deepTools/commit/a36f100d3266f26bd7916d5391f0a73d7d069af5))
+* fix chrsToSkip parameter name in CountReadsPerBin docstring ([#1520](https://github.com/deeptools/deepTools/issues/1520)) ([66c4cd0](https://github.com/deeptools/deepTools/commit/66c4cd0bb37c8be1b865152e005b8f6bc788b13b))
+* fix typo in example_usage.rst ([#1533](https://github.com/deeptools/deepTools/issues/1533)) ([b64cd5f](https://github.com/deeptools/deepTools/commit/b64cd5fcc33650fd0a6f72cd442bcd73ad574ced))
+* include AI contribution guides ([#1545](https://github.com/deeptools/deepTools/issues/1545)) ([a5a9774](https://github.com/deeptools/deepTools/commit/a5a977478514a9c9f55f380b0565cbccb63f6534))
+
 ## [4.1.0](https://github.com/deeptools/deepTools/compare/4.0.0...4.1.0) (2026-11-17)
 
 
