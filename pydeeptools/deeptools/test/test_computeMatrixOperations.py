@@ -49,6 +49,30 @@ class TestComputeMatrixOperations:
         assert f'{h}' == f'{expectedh}'
         os.remove(oname)
 
+    def testSubsetDifferentWidths(self):
+        """
+        computeMatrixOperations subset with samples of different width
+        """
+        header = {"upstream": [0, 0], "downstream": [0, 0], "body": [20, 30], "bin size": [10, 10], "ref point": [None, None], "unscaled 5 prime": [0, 0], "unscaled 3 prime": [0, 0], "sample_labels": ["A", "C"], "group_labels": ["genes"], "sample_boundaries": [0, 2, 5], "group_boundaries": [0, 1]}
+        _, matrix = tempfile.mkstemp(suffix=".mat.gz")
+        with gzip.open(matrix, "wt") as f:
+            f.write(f"@{json.dumps(header)}\nchr1\t0\t30\tr1\t.\t+\t1\t2\t3\t4\t5\n")
+        _, oname = tempfile.mkstemp(suffix=".mat.gz")
+        for samples, boundaries, body, values in [
+            (["C"], [0, 3], [30], [3, 4, 5]),
+            (["C", "A"], [0, 3, 5], [30, 20], [3, 4, 5, 1, 2]),
+        ]:
+            cmo.main(["subset", "-m", matrix, "-o", oname, "--samples", *samples])
+            with gzip.open(oname, "rt") as f:
+                d = getHeader(f)
+                row = f.readline().split("\t")
+            assert d["sample_labels"] == samples
+            assert d["sample_boundaries"] == boundaries
+            assert d["body"] == body
+            assert [float(x) for x in row[6:]] == values
+        for fname in (matrix, oname):
+            os.remove(fname)
+
     def testRelabel(self):
         """
         computeMatrixOperations relabel
