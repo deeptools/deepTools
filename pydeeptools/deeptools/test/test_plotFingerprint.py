@@ -163,7 +163,7 @@ def test_plotFingerprint_extendReads_single_bam(tmp_path):
     expected_counts = np.loadtxt(ROOT + "test_plotFingerprint_extendReads_raw.txt", skiprows=2)
     np.testing.assert_array_equal(raw["test_paired2"], expected_counts)
     expected_qc = [0.10334787097692963, 0.4761528725688839, 0.595, 2.0396151481800195e-14,
-                   0.745, 0.5373923764988261, 0.324362640621008]
+                   0.745, 0.5373923764988261, 0.326141538410689]
     np.testing.assert_allclose(qc["test_paired2"], expected_qc, rtol=1e-6, atol=1e-12)
 
 
@@ -178,3 +178,12 @@ def test_plotFingerprint_extendReads_order_independent(tmp_path):
     for label in labels:
         np.testing.assert_array_equal(raw1[label], raw2[label])
         np.testing.assert_array_equal(qc1[label], qc2[label])
+
+
+def test_getSyntheticJSD_of_poisson_sample_is_near_zero():
+    """A sample with Poisson-distributed coverage is a perfect input."""
+    from scipy.stats import poisson
+    for lamb in [0.5, 2, 5]:
+        k = np.arange(100)
+        vec = np.repeat(k, np.round(1e5 * poisson.pmf(k, lamb)).astype(int))
+        assert deeptools.plotFingerprint.getSyntheticJSD(vec) < 0.01

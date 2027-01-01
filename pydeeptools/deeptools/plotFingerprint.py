@@ -251,7 +251,9 @@ def getSyntheticJSD(vec):
         # This effectively removes differences due to coverage percentages
         if val > 0:
             chip[int(val)] += 1
-    input = coverage * poisson.pmf(np.arange(1, MAXLEN), lamb)
+    # Index by coverage, as chip is; zero-coverage bins are left out of both
+    input = coverage * poisson.pmf(np.arange(MAXLEN), lamb)
+    input[0] = 0
     if chip[-1] > 0:
         print(f"{chip[-1]} bins had coverage over the maximum value of {MAXLEN} during synthetic JSD computation")
 
