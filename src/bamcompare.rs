@@ -390,7 +390,8 @@ pub fn r_bamcompare(
 
     let lines: Box<dyn Iterator<Item = (String, Value)>> = if collapse {
         Box::new(raw_lines.coalesce(|p, c| {
-            if p.1.value == c.1.value && p.0 == c.0 {
+            // Bins can be skipped (--skipZeroOverZero, --skipNonCoveredRegions), don't merge across such a gap.
+            if p.1.value == c.1.value && p.0 == c.0 && p.1.end == c.1.start {
                 Ok((
                     p.0,
                     Value {

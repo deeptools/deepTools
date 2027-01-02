@@ -1,5 +1,6 @@
 import os.path
 import tempfile
+from itertools import pairwise
 from os import unlink
 
 import pytest
@@ -270,6 +271,29 @@ def test_bam_compare_diff_files_skipnas():
         expected = ['3R\t100\t150\t0\n', '3R\t150\t200\t-1\n']
         assert f"{resp}" == f"{expected}", f"{resp} != {expected}"
         unlink(outfile)
+
+
+@pytest.mark.parametrize("skip", ["--skipZeroOverZero", "--skipNonCoveredRegions"])
+def test_bam_compare_skipped_bins_are_not_bridged(tmp_path, skip):
+    """
+    Bins with equal values on both sides of skipped bins must not be collapsed into
+    one interval, as that would write a value over the skipped bins (#1108, #1130).
+    """
+    def compare(*extra):
+        outfile = tmp_path / "out.bg"
+        bam_comp.main(["-b1", BAMFILE_FILTER1, "-b2", BAMFILE_FILTER1, "--scaleFactors", "1:1", "-bs", "10",
+                       "-of", "bedgraph", "-o", str(outfile), skip, *extra])
+        return [line.split("\t") for line in outfile.read_text().splitlines()]
+
+    def covered(intervals):
+        return [pos for _, start, end, _ in intervals for pos in range(int(start), int(end))]
+
+    separate = compare("--no_collapse")
+    # There are skipped bins in between covered bins.
+    assert any(a[2] != b[1] for a, b in pairwise(separate))
+    collapsed = compare()
+    assert len(collapsed) < len(separate)
+    assert covered(collapsed) == covered(separate)
 
 
 def test_bam_compare_extend():
