@@ -70,7 +70,7 @@ def estimateScaleFactor(bamFilesList, binLength, numberOfSamples,
     >>> _dict['size_factors']
     array([1. , 0.5])
     >>> _dict['size_factors_based_on_mean']
-    array([1. , 0.5])
+    array([1.  , 0.75])
     """
 
     if mappingStatsList is None:
@@ -158,9 +158,9 @@ def estimateScaleFactor(bamFilesList, binLength, numberOfSamples,
         if maxNumReads == 0:
             maxNumReads = (np.percentile(values, 99))
             if maxNumReads == 0:
-                print("all genomic regions sampled from one ")
-                "of the bam files have no reads.\n"
-                values = values[values <= maxNumReads]
+                print("all genomic regions sampled from one "
+                      "of the bam files have no reads.\n")
+        values = values[values <= maxNumReads]
 
         mean.append(np.mean(values))
         std.append(np.std(values))
